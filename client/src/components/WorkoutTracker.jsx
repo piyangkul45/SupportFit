@@ -64,10 +64,12 @@ export default memo(function WorkoutTracker({ bodyWeightKg, onSave, onSaveVoice,
   const [details, setDetails] = useState(EMPTY_DETAILS)
   const [error, setError] = useState('')
   const [saving, setSaving] = useState(false)
-  const [isCameraOpen, setIsCameraOpen] = useState(false)
+  // กล้อง AI: null = ปิด ; { exercise } = เปิดพร้อมท่าที่เลือก (null = ใช้ท่าที่เลือกไว้/ท่าในตารางฝึก)
+  const [camera, setCamera] = useState(null)
   const [detail, setDetail] = useState(null) // ท่าที่เปิดป๊อปอัปรายละเอียด
-  const openCamera = useCallback(() => setIsCameraOpen(true), [])
-  const closeCamera = useCallback(() => setIsCameraOpen(false), [])
+  const openCamera = useCallback(() => setCamera({ exercise: null }), [])
+  const openCameraFor = useCallback((name) => setCamera({ exercise: name }), [])
+  const closeCamera = useCallback(() => setCamera(null), [])
   const openDetail = useCallback((exercise) => setDetail(exercise), [])
   const closeDetail = useCallback(() => setDetail(null), [])
 
@@ -178,7 +180,14 @@ export default memo(function WorkoutTracker({ bodyWeightKg, onSave, onSaveVoice,
           {t('meal.poweredBy')}
         </span>
       </div>
-      {isCameraOpen && <AICameraTracker bodyWeightKg={bodyWeightKg} onSave={onSave} onClose={closeCamera} />}
+      {camera && (
+        <AICameraTracker
+          bodyWeightKg={bodyWeightKg}
+          onSave={onSave}
+          onClose={closeCamera}
+          initialExercise={camera.exercise ?? (selected && !selected.custom ? selected.name : exerciseHint)}
+        />
+      )}
 
       {/* ปุ่มไมค์ + กล้อง AI -> ช่องข้อความ -> (เลือกท่าเอง) -> ปุ่มวิเคราะห์ -> ตรวจ -> บันทึก */}
       <VoiceRecorder embedded onSave={onSaveVoice} exerciseHint={exerciseHint} onClearHint={onClearHint} onOpenCamera={openCamera}>
@@ -271,6 +280,10 @@ export default memo(function WorkoutTracker({ bodyWeightKg, onSave, onSaveVoice,
             onSelect={(exercise) => {
               selectExercise(exercise)
               closeDetail()
+            }}
+            onOpenCamera={(exercise) => {
+              closeDetail()
+              openCameraFor(exercise.name)
             }}
             onClose={closeDetail}
           />

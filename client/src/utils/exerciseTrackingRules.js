@@ -1,0 +1,548 @@
+// Universal Biomechanics Rep Counter Engine
+// นับจำนวนครั้ง / จับเวลา / ตรวจฟอร์ม และตรวจการจัดระยะกล้อง จาก landmark ของ MediaPipe Pose
+// ไม่ขึ้นกับกล้องหรือ React จึงทดสอบได้ด้วย landmark จำลอง (exerciseTrackingRules.test.js)
+//
+// trackingConfig ของแต่ละท่า (ผูกไว้ใน exerciseCatalog.js):
+//   type:        'rep'       นับรอบจากค่าวัด 1 ค่า (มุมข้อต่อหรือสัดส่วนระยะ)
+//                'alternate' นับทุกครั้งที่ข้างซ้าย/ขวาทำครบจังหวะ (ยกเข่า ชก ก้าว)
+//                'hold'      จับเวลาเฉพาะตอนที่ฟอร์มถูกต้อง (Plank, Yoga)
+//   group:       push | pull | knee | hinge | core | raise | cardio | hold  (ใช้เลือกข้อความแนะนำ)
+//   joints:      ค่าที่วัด: 'elbow' | 'knee' | 'hip' | 'shoulder' | 'torsoTilt' | 'wristSpread'
+//   downAngle:   เกณฑ์ของตำแหน่ง "ลง" (ศอกพับ / เข่าย่อ / สะโพกพับ) ต้องผ่านเกณฑ์นี้ถึงนับว่าลงสุด
+//   upAngle:     เกณฑ์ของตำแหน่ง "ขึ้น" (แขนตึง / ยืนตรง) ต้องกลับมาผ่านเกณฑ์นี้ถึงบวก +1
+//   startAt:     'up' (ค่าเริ่มต้น) = เริ่มจากท่าขึ้น เช่น Squat ; 'down' = เริ่มจากท่าลง เช่น Deadlift จากพื้น
+//   side:        'auto' ใช้ข้างที่กล้องเห็นชัดกว่า | 'both' เฉลี่ยสองข้าง (กล้องหน้า)
+//   cameraAngle: 'side' | 'front'  แนะนำมุมกล้องก่อนเริ่ม
+//   posture:     null | 'upright' (ลำตัวไม่ก้มเกิน) | 'bodyLine' (ไหล่-สะโพก-ข้อเท้าเป็นเส้นตรง) | 'noSwing' (ไม่เหวี่ยงตัว)
+//   framing:     'full' (ค่าเริ่มต้น หัวจรดเท้า) | 'upper' (หัวถึงสะโพก สำหรับท่าบนเครื่อง)
+//
+// State machine (type 'rep'): READY -> DOWN (ลงจนผ่าน downAngle) -> UP (กลับผ่าน upAngle) = +1
+//   ลงไม่สุดแล้วกลับขึ้น = นับเป็น "ทำผิด" (TOO_SHALLOW) ไม่บวกเป็นครั้งที่ถูกต้อง
+//   ยังไม่กลับถึง upAngle = ยังไม่นับ (ต้องเหยียด/ยืนให้สุดก่อน)
+
+// ---------- Landmark ----------
+export const LM = {
+  nose: 0, leftEye: 2, rightEye: 5, leftEar: 7, rightEar: 8,
+  leftShoulder: 11, rightShoulder: 12, leftElbow: 13, rightElbow: 14, leftWrist: 15, rightWrist: 16,
+  leftHip: 23, rightHip: 24, leftKnee: 25, rightKnee: 26, leftAnkle: 27, rightAnkle: 28,
+  leftHeel: 29, rightHeel: 30, leftFoot: 31, rightFoot: 32,
+}
+const SIDE = {
+  left: { shoulder: 11, elbow: 13, wrist: 15, hip: 23, knee: 25, ankle: 27 },
+  right: { shoulder: 12, elbow: 14, wrist: 16, hip: 24, knee: 26, ankle: 28 },
+}
+// ค่าวัดแต่ละชนิด = มุมที่จุดกลางของ 3 จุด (3-Point Joint Angle)
+export const JOINT_POINTS = {
+  elbow: ['shoulder', 'elbow', 'wrist'],
+  knee: ['hip', 'knee', 'ankle'],
+  hip: ['shoulder', 'hip', 'knee'],
+  shoulder: ['hip', 'shoulder', 'elbow'],
+}
+
+const MIN_VISIBILITY = 0.5
+// EMA: ค่าใหม่ = เก่า + (วัดได้ - เก่า) × SMOOTHING
+export const SMOOTHING = 0.45
+// ต้องย้อนกลับจากจุดที่ลึกที่สุดเท่านี้ (% ของช่วง) ถึงถือว่ากลับตัว (กัน noise)
+const TURN_BACK = 0.18
+// ลงไปไม่ถึงเท่านี้ (% ของช่วง) = แค่ขยับตัว ไม่นับเป็นครั้ง
+const ATTEMPT = 0.4
+// ฟอร์มผิดติดกันกี่เฟรมถึงนับเป็นผิด (landmark กระตุกเฟรมเดียวไม่ปรับตก)
+export const POSTURE_FAULT_FRAMES = 3
+
+// มุมที่จุด b (องศา) ระหว่าง ba กับ bc
+export function jointAngle(a, b, c) {
+  const radians = Math.abs(Math.atan2(c.y - b.y, c.x - b.x) - Math.atan2(a.y - b.y, a.x - b.x))
+  const degrees = (radians * 180) / Math.PI
+  return degrees > 180 ? 360 - degrees : degrees
+}
+
+// มุมของเส้น a-b เทียบแนวดิ่ง: 0 = ตั้งตรง, 90 = นอนราบ
+export function torsoLean(shoulder, hip) {
+  return (Math.atan2(Math.abs(shoulder.x - hip.x), Math.abs(shoulder.y - hip.y)) * 180) / Math.PI
+}
+
+const visible = (point) => point && (point.visibility ?? 0) >= MIN_VISIBILITY
+// x/y ของ MediaPipe เป็นสัดส่วนของกว้าง/สูงภาพ คูณ aspect ให้หน่วยแกนเท่ากันก่อนวัดมุม
+const scaled = (point, aspect) => ({ x: point.x * aspect, y: point.y })
+
+function sidePoints(landmarks, side, names, aspect) {
+  const points = {}
+  for (const name of names) {
+    const point = landmarks[SIDE[side][name]]
+    if (!visible(point)) return null
+    points[name] = scaled(point, aspect)
+  }
+  return points
+}
+
+function sideScore(landmarks, side, names) {
+  return names.reduce((sum, name) => sum + (landmarks[SIDE[side][name]]?.visibility ?? 0), 0)
+}
+
+// ค่าวัดของข้างเดียว
+function measureSide(landmarks, side, metric, aspect) {
+  if (metric === 'torsoTilt') {
+    const points = sidePoints(landmarks, side, ['shoulder', 'hip'], aspect)
+    return points ? torsoLean(points.shoulder, points.hip) : null
+  }
+  const names = JOINT_POINTS[metric]
+  const points = sidePoints(landmarks, side, names, aspect)
+  return points ? jointAngle(points[names[0]], points[names[1]], points[names[2]]) : null
+}
+
+// ค่าวัดของท่า: 'auto' = ข้างที่เห็นชัดกว่า, 'both' = เฉลี่ยสองข้าง (เห็นข้างเดียวก็ใช้ข้างนั้น)
+export function measure(landmarks, metric, side = 'auto', aspect = 1) {
+  if (!landmarks) return null
+  if (metric === 'wristSpread') {
+    // ระยะข้อมือซ้าย-ขวา เทียบความกว้างไหล่ (กางแขน ≈ 3+, หุบมือชนกัน ≈ 0.3)
+    const points = [LM.leftWrist, LM.rightWrist, LM.leftShoulder, LM.rightShoulder].map((index) => landmarks[index])
+    if (!points.every(visible)) return null
+    const [lw, rw, ls, rs] = points.map((point) => scaled(point, aspect))
+    const shoulders = Math.hypot(ls.x - rs.x, ls.y - rs.y)
+    return shoulders > 0.01 ? Math.hypot(lw.x - rw.x, lw.y - rw.y) / shoulders : null
+  }
+  const left = measureSide(landmarks, 'left', metric, aspect)
+  const right = measureSide(landmarks, 'right', metric, aspect)
+  if (side === 'both') {
+    if (left != null && right != null) return (left + right) / 2
+    return left ?? right
+  }
+  if (left == null || right == null) return left ?? right
+  const names = metric === 'torsoTilt' ? ['shoulder', 'hip'] : JOINT_POINTS[metric]
+  return sideScore(landmarks, 'left', names) >= sideScore(landmarks, 'right', names) ? left : right
+}
+
+// ---------- Posture (ฟอร์มเบื้องต้น) ----------
+// คืน { ok, value } ; value = ค่าที่ใช้ตัดสิน (ไว้ debug/ทดสอบ) ; เห็นจุดไม่ครบ = ok (ไม่ปรับตก)
+export const POSTURE_RULES = {
+  // ลำตัวก้มจากแนวดิ่งไม่เกิน 55° (squat ปกติก้มราว 45°)
+  upright: { limit: 55, recover: 45 },
+  // ไหล่-สะโพก-ข้อเท้าต้องเกือบเป็นเส้นตรง (สะโพกไม่ตก/ไม่โด่ง)
+  bodyLine: { limit: 150, recover: 158 },
+  // ลำตัวเหวี่ยงจากแนวดิ่งไม่เกิน 20° (curl, ยกดัมเบล, ดันไหล่)
+  noSwing: { limit: 20, recover: 14 },
+}
+
+function postureValue(landmarks, posture, aspect) {
+  if (posture === 'bodyLine') {
+    const pick = (side) => sidePoints(landmarks, side, ['shoulder', 'hip', 'ankle'], aspect)
+    const names = ['shoulder', 'hip', 'ankle']
+    const side = sideScore(landmarks, 'left', names) >= sideScore(landmarks, 'right', names) ? 'left' : 'right'
+    const points = pick(side)
+    return points ? jointAngle(points.shoulder, points.hip, points.ankle) : null
+  }
+  return measure(landmarks, 'torsoTilt', posture === 'noSwing' ? 'both' : 'auto', aspect)
+}
+
+// bodyLine: ค่ามาก = ดี ; upright/noSwing: ค่าน้อย = ดี ; hysteresis ไม่ให้กะพริบตอนอยู่ตรงขอบ
+function postureBad(posture, value, wasBad) {
+  const rule = POSTURE_RULES[posture]
+  if (posture === 'bodyLine') return wasBad ? value < rule.recover : value < rule.limit
+  return wasBad ? value > rule.recover : value > rule.limit
+}
+
+export const REP_STATUS = { PERFECT: 'PERFECT', TOO_SHALLOW: 'TOO_SHALLOW', BAD_POSTURE: 'BAD_POSTURE' }
+// fault: 'range' (ลงไม่สุด) | 'posture' (ฟอร์มลำตัวผิด)
+export const statusOfFault = (fault) => (fault === 'posture' ? REP_STATUS.BAD_POSTURE : REP_STATUS.TOO_SHALLOW)
+
+// ---------- Rep / Alternate / Hold trackers ----------
+// update(landmarks, aspect) -> {
+//   mode: 'rep' | 'alternate' | 'hold'
+//   totalReps, correctReps, incorrectReps, currentRepStatus,
+//   phase: 'waiting' | 'ready' | 'down' | 'up'      waiting = ยังไม่อยู่ในท่าเริ่ม ; down = กำลังลง ; up = ลงสุดแล้ว กำลังกลับ
+//   issue: null | 'range' | 'lockout' | 'posture'   คำแนะนำสด
+//   progress: 0..1  ความลึกของท่า (1 = ถึง downAngle)
+//   lastRep, tracking, angle, holdMs, inForm
+// }
+// summary() -> { mode, totalReps, correctReps, incorrectReps, accuracy, faultCounts, history, holdMs, activeMs }
+export function createExerciseTracker(config) {
+  if (config?.type === 'hold') return createHoldTracker(config)
+  if (config?.type === 'alternate') return createAlternateTracker(config)
+  return createRepTracker(config)
+}
+
+function createRepTracker(config) {
+  const { joints, side = 'auto', posture = null } = config
+  const metric = Array.isArray(joints) ? joints[0] : joints
+  // rest = ค่าของท่าเริ่ม, target = ค่าของอีกฝั่ง ; dir = ทิศที่ค่าเปลี่ยนเมื่อลงไปหา target
+  const startDown = config.startAt === 'down'
+  const rest = startDown ? config.downAngle : config.upAngle
+  const target = startDown ? config.upAngle : config.downAngle
+  const dir = Math.sign(target - rest) || -1
+  const span = Math.abs(target - rest)
+  const progressOf = (value) => Math.min(1, Math.max(0, ((value - rest) * dir) / span))
+  const atRest = (value) => (value - rest) * dir <= 0
+  // เผื่อ 1% ของช่วง: ค่าที่ smooth แล้วเข้าใกล้เกณฑ์จากด้านบน (เช่น 90.3° เมื่อเกณฑ์ 90°) ถือว่าถึง
+  const atTarget = (value) => (value - target) * dir >= -span * 0.01
+
+  let correct = 0
+  let incorrect = 0
+  let phase = 'waiting'
+  let angle = null
+  let deepest = 0 // progress สูงสุดของครั้งนี้
+  let reached = false
+  let rangeIssue = null
+  let lockoutIssue = false
+  let leastAfterReach = 1 // ตอนกลับ: progress ต่ำสุดที่ทำได้ (ไว้จับการไม่เหยียดสุดแล้วลงซ้ำ)
+  let badPosture = false
+  let postureFrames = 0
+  let lastRep = null
+  const history = []
+  const faultCounts = { [REP_STATUS.TOO_SHALLOW]: 0, [REP_STATUS.BAD_POSTURE]: 0 }
+
+  const postureFault = () => postureFrames >= POSTURE_FAULT_FRAMES
+  const inRep = () => phase === 'down' || phase === 'up'
+  const currentRepStatus = () => {
+    if (inRep()) {
+      if (postureFault()) return REP_STATUS.BAD_POSTURE
+      if (rangeIssue) return REP_STATUS.TOO_SHALLOW
+      return REP_STATUS.PERFECT
+    }
+    return lastRep?.status ?? REP_STATUS.PERFECT
+  }
+  const issue = () => {
+    if (badPosture && postureFault()) return 'posture'
+    if (rangeIssue) return 'range'
+    if (lockoutIssue) return 'lockout'
+    return null
+  }
+
+  const snapshot = (tracking) => ({
+    mode: 'rep',
+    totalReps: correct + incorrect,
+    correctReps: correct,
+    incorrectReps: incorrect,
+    currentRepStatus: currentRepStatus(),
+    phase,
+    issue: issue(),
+    progress: angle == null ? 0 : progressOf(angle),
+    lastRep,
+    tracking,
+    angle,
+    holdMs: 0,
+    inForm: tracking,
+  })
+
+  const startRep = () => {
+    phase = 'down'
+    deepest = progressOf(angle)
+    reached = false
+    rangeIssue = null
+    lockoutIssue = false
+    leastAfterReach = 1
+    postureFrames = 0
+  }
+
+  const completeRep = () => {
+    const faults = []
+    if (!reached) faults.push('range')
+    if (postureFault()) faults.push('posture')
+    const ok = faults.length === 0
+    if (ok) correct += 1
+    else incorrect += 1
+    for (const fault of faults) faultCounts[statusOfFault(fault)] += 1
+    const status = ok ? REP_STATUS.PERFECT : statusOfFault(faults[0])
+    lastRep = { number: correct + incorrect, correct: ok, status, faults, depth: Math.round(deepest * 100) }
+    history.push(lastRep)
+    rangeIssue = null
+    lockoutIssue = false
+  }
+
+  return {
+    update(landmarks, aspect = 1) {
+      const measured = landmarks ? measure(landmarks, metric, side, aspect) : null
+      // หลุดเฟรมชั่วคราวไม่ล้างสถานะ กลับเข้ากล้องแล้วนับต่อได้
+      if (measured == null) return snapshot(false)
+      angle = angle == null ? measured : angle + (measured - angle) * SMOOTHING
+      const progress = progressOf(angle)
+
+      if (phase === 'waiting') {
+        if (atRest(angle)) phase = 'ready'
+        return snapshot(true)
+      }
+      if (phase === 'ready') {
+        if (progress > 0.08) startRep()
+        else return snapshot(true)
+      }
+
+      // ฟอร์มลำตัว: นับเฟรมที่ผิดไว้ตัดสินตอนจบรอบ
+      if (posture) {
+        const value = postureValue(landmarks, posture, aspect)
+        if (value != null) badPosture = postureBad(posture, value, badPosture)
+        if (badPosture) postureFrames += 1
+      }
+
+      deepest = Math.max(deepest, progress)
+      if (phase === 'down') {
+        if (atTarget(angle)) {
+          phase = 'up'
+          reached = true
+          rangeIssue = null
+          leastAfterReach = progress
+        } else if (deepest >= ATTEMPT && progress < deepest - TURN_BACK) {
+          // กลับตัวก่อนถึงเกณฑ์ = เตือนสด (รอบนี้จะนับเป็นทำผิดเมื่อกลับถึงท่าเริ่ม)
+          rangeIssue = 'range'
+        }
+      } else {
+        leastAfterReach = Math.min(leastAfterReach, progress)
+        // ยังไม่เหยียด/ยืนสุดแต่ลงซ้ำ = เตือน "เหยียดให้สุด" (ยังไม่นับจนกว่าจะกลับถึง upAngle)
+        if (leastAfterReach < 0.6 && progress > leastAfterReach + TURN_BACK) lockoutIssue = true
+      }
+
+      if (atRest(angle)) {
+        if (deepest >= ATTEMPT) completeRep()
+        phase = 'ready'
+        badPosture = false
+      }
+      return snapshot(true)
+    },
+    summary: () => summarize('rep', correct, incorrect, faultCounts, history),
+  }
+}
+
+// นับจังหวะซ้าย-ขวา: แต่ละข้างต้องลงผ่าน downAngle แล้วกลับผ่าน upAngle ก่อนนับข้างนั้นซ้ำ
+// alternate: true = ต้องสลับข้าง (ยกเข่าซ้ำข้างเดิมไม่นับ)
+function createAlternateTracker(config) {
+  const { joints, downAngle, upAngle, alternate = true } = config
+  const metric = Array.isArray(joints) ? joints[0] : joints
+  const dir = Math.sign(downAngle - upAngle) || -1
+  const span = Math.abs(downAngle - upAngle)
+  const progressOf = (value) => Math.min(1, Math.max(0, ((value - upAngle) * dir) / span))
+  const sides = { left: { angle: null, armed: false }, right: { angle: null, armed: false } }
+  let count = 0
+  let lastSide = null
+  let progress = 0
+  let shownAngle = null
+  let lastRep = null
+  let tracking = false
+  let phase = 'waiting'
+
+  const snapshot = () => ({
+    mode: 'alternate',
+    totalReps: count,
+    correctReps: count,
+    incorrectReps: 0,
+    currentRepStatus: REP_STATUS.PERFECT,
+    phase,
+    issue: null,
+    progress,
+    lastRep,
+    tracking,
+    angle: shownAngle,
+    holdMs: 0,
+    inForm: tracking,
+  })
+
+  return {
+    update(landmarks, aspect = 1) {
+      tracking = false
+      progress = 0
+      for (const name of ['left', 'right']) {
+        const state = sides[name]
+        const measured = landmarks ? measureSide(landmarks, name, metric, aspect) : null
+        if (measured == null) continue
+        tracking = true
+        state.angle = state.angle == null ? measured : state.angle + (measured - state.angle) * SMOOTHING
+        const p = progressOf(state.angle)
+        if (p >= progress) {
+          progress = p
+          shownAngle = state.angle
+        }
+        if (p <= 0) state.armed = true // กลับมาท่าเริ่มแล้ว = พร้อมนับข้างนี้
+        else if (state.armed && p >= 1 && (!alternate || lastSide !== name)) {
+          state.armed = false
+          count += 1
+          lastSide = name
+          lastRep = { number: count, correct: true, status: REP_STATUS.PERFECT, faults: [], side: name }
+        }
+      }
+      if (tracking && phase === 'waiting' && (sides.left.armed || sides.right.armed)) phase = 'ready'
+      if (phase !== 'waiting') phase = progress >= 1 ? 'up' : progress > 0.08 ? 'down' : 'ready'
+      return snapshot()
+    },
+    summary: () => summarize('alternate', count, 0, { [REP_STATUS.TOO_SHALLOW]: 0, [REP_STATUS.BAD_POSTURE]: 0 }, []),
+  }
+}
+
+// ท่าค้างนิ่ง: เวลาเดินเฉพาะเฟรมที่ฟอร์มถูกต้อง (now() ส่งเข้ามาได้เพื่อทดสอบ)
+// formOk: posture 'bodyLine' = ลำตัวตรง + ลำตัวเกือบขนานพื้น (Plank) ; null = แค่เห็นตัวครบ (Yoga)
+export const HOLD_HORIZONTAL_MIN = 55
+const HOLD_MAX_GAP_MS = 500 // เฟรมห่างกันเกินนี้ (แท็บค้าง) ไม่นับเวลาช่วงนั้น
+function createHoldTracker(config, now = () => performance.now()) {
+  const { posture = null } = config
+  let holdMs = 0
+  let lastAt = null
+  let inForm = false
+  let badPosture = false
+  let issue = null
+
+  const snapshot = (tracking) => ({
+    mode: 'hold',
+    totalReps: 0,
+    correctReps: 0,
+    incorrectReps: 0,
+    currentRepStatus: REP_STATUS.PERFECT,
+    phase: inForm ? 'down' : 'ready',
+    issue,
+    progress: inForm ? 1 : 0,
+    lastRep: null,
+    tracking,
+    angle: null,
+    holdMs,
+    inForm,
+  })
+
+  return {
+    update(landmarks, aspect = 1, at = now()) {
+      const torso = landmarks ? measure(landmarks, 'torsoTilt', 'auto', aspect) : null
+      if (torso == null) {
+        inForm = false
+        lastAt = null
+        issue = null
+        return snapshot(false)
+      }
+      let ok = true
+      issue = null
+      if (posture === 'bodyLine') {
+        const line = postureValue(landmarks, 'bodyLine', aspect)
+        if (line != null) badPosture = postureBad('bodyLine', line, badPosture)
+        if (torso < HOLD_HORIZONTAL_MIN) {
+          ok = false
+          issue = 'position'
+        } else if (badPosture) {
+          ok = false
+          issue = 'posture'
+        }
+      }
+      if (ok && inForm && lastAt != null) holdMs += Math.min(at - lastAt, HOLD_MAX_GAP_MS)
+      inForm = ok
+      lastAt = at
+      return snapshot(true)
+    },
+    summary: () => ({ ...summarize('hold', 0, 0, { [REP_STATUS.TOO_SHALLOW]: 0, [REP_STATUS.BAD_POSTURE]: 0 }, []), holdMs }),
+  }
+}
+
+function summarize(mode, correct, incorrect, faultCounts, history) {
+  const total = correct + incorrect
+  return {
+    mode,
+    totalReps: total,
+    correctReps: correct,
+    incorrectReps: incorrect,
+    accuracy: total ? Math.round((correct / total) * 100) : 0,
+    faultCounts: { ...faultCounts },
+    history: history.map((rep) => ({ ...rep, faults: [...rep.faults] })),
+    holdMs: 0,
+  }
+}
+
+// ---------- Smart Camera Framing ----------
+// ตรวจว่ากล้องเห็นตัวครบและระยะพอดีหรือไม่ (แบบหน้าจอสแกนใบหน้าของแอปธนาคาร)
+// status: 'noBody' | 'tooClose' | 'tooFar' | 'offCenter' | 'ok'
+// size = สัดส่วนด้านยาวของกรอบร่างกายเทียบกับจอ (ยืน = ความสูง, นอนราบ = ความกว้าง)
+export const FRAMING = {
+  minVisibility: 0.65,
+  edge: 0.05,
+  tooClose: 0.9,
+  tooFar: 0.45,
+  // เข้า 'ok' ได้เมื่ออยู่ในช่วงพอดี 60-85% ; อยู่ใน ok แล้วหลุดเมื่อออกนอก 45-90% (ไม่กะพริบตอนขยับตัว)
+  idealMin: 0.6,
+  idealMax: 0.85,
+  center: 0.22,
+}
+const HEAD = [LM.nose, LM.leftEye, LM.rightEye, LM.leftEar, LM.rightEar]
+const FEET = [LM.leftAnkle, LM.rightAnkle, LM.leftHeel, LM.rightHeel, LM.leftFoot, LM.rightFoot]
+const HIPS = [LM.leftHip, LM.rightHip]
+const BODY = [LM.leftShoulder, LM.rightShoulder, LM.leftHip, LM.rightHip]
+
+export function assessFraming(landmarks, { framing = 'full', wasOk = false } = {}) {
+  if (!landmarks?.length) return { status: 'noBody', size: 0, box: null }
+  const seen = (index) => (landmarks[index]?.visibility ?? 0) >= FRAMING.minVisibility
+  const bodySeen = BODY.filter(seen)
+  if (bodySeen.length < 2) return { status: 'noBody', size: 0, box: null }
+
+  const ends = framing === 'upper' ? HIPS : FEET
+  const headSeen = HEAD.filter(seen)
+  const endSeen = ends.filter(seen)
+  const points = [...headSeen, ...bodySeen, ...endSeen].map((index) => landmarks[index])
+  const xs = points.map((point) => point.x)
+  const ys = points.map((point) => point.y)
+  const box = { left: Math.min(...xs), right: Math.max(...xs), top: Math.min(...ys), bottom: Math.max(...ys) }
+  const size = Math.max(box.bottom - box.top, box.right - box.left)
+  const result = (status) => ({ status, size, box })
+
+  // หัวหรือเท้าหลุดขอบ / มองไม่เห็น / ตัวใหญ่เกินจอ = ใกล้เกินไป
+  const cut =
+    !headSeen.length ||
+    !endSeen.length ||
+    box.top < FRAMING.edge ||
+    box.bottom > 1 - FRAMING.edge ||
+    box.left < FRAMING.edge / 2 ||
+    box.right > 1 - FRAMING.edge / 2
+  const max = wasOk ? FRAMING.tooClose : FRAMING.idealMax
+  const min = wasOk ? FRAMING.tooFar : FRAMING.idealMin
+  if (cut || size > max) return result('tooClose')
+  if (size < min) return result('tooFar')
+  const centerX = (box.left + box.right) / 2
+  if (Math.abs(centerX - 0.5) > FRAMING.center) return result('offCenter')
+  return result('ok')
+}
+
+// ตัวกรองสถานะกรอบ: ต้องได้ผลเดิมติดกัน `frames` เฟรมถึงเปลี่ยน (landmark กระตุกเฟรมเดียวไม่หยุดนับ)
+export function createFramingGuard({ framing = 'full', frames = 6 } = {}) {
+  let status = 'noBody'
+  let candidate = null
+  let streak = 0
+  return {
+    update(landmarks) {
+      const next = assessFraming(landmarks, { framing, wasOk: status === 'ok' }).status
+      if (next === status) {
+        candidate = null
+        streak = 0
+      } else if (next === candidate) {
+        streak += 1
+        if (streak >= frames) {
+          status = next
+          candidate = null
+          streak = 0
+        }
+      } else {
+        candidate = next
+        streak = 1
+      }
+      return status
+    },
+    get status() {
+      return status
+    },
+  }
+}
+
+// ---------- Presets ต่อกลุ่มท่า (ใช้สร้าง trackingConfig ใน exerciseCatalog.js) ----------
+const preset = (base) => (overrides = {}) => ({ startAt: 'up', side: 'auto', posture: null, framing: 'full', ...base, ...overrides })
+
+export const TRACKING_PRESETS = {
+  // ดัน: ศอกพับ < 90° แล้วดันขึ้นจนเกือบตึง > 160°
+  push: preset({ type: 'rep', group: 'push', joints: ['elbow'], downAngle: 90, upAngle: 160, cameraAngle: 'side' }),
+  // ดึง: ดึงเข้ามาจนศอก < 75° แล้วปล่อยแขนตึง > 155°
+  pull: preset({ type: 'rep', group: 'pull', joints: ['elbow'], downAngle: 75, upAngle: 155, cameraAngle: 'side' }),
+  // ย่อขา: เข่า < 95° แล้วยืนตรง > 165°
+  knee: preset({ type: 'rep', group: 'knee', joints: ['knee'], downAngle: 95, upAngle: 165, cameraAngle: 'side' }),
+  // พับสะโพก: สะโพก < 110° แล้วดันกลับล็อกตรง > 165°
+  hinge: preset({ type: 'rep', group: 'hinge', joints: ['hip'], downAngle: 110, upAngle: 165, cameraAngle: 'side' }),
+  // หน้าท้อง: พับลำตัว/ยกขา (มุมไหล่-สะโพก-เข่า)
+  core: preset({ type: 'rep', group: 'core', joints: ['hip'], downAngle: 105, upAngle: 125, cameraAngle: 'side' }),
+  // ยกแขน: มุมสะโพก-ไหล่-ศอก (แขนแนบลำตัว ≈ 15°, ชูเหนือหัว ≈ 170°)
+  raise: preset({ type: 'rep', group: 'raise', joints: ['shoulder'], downAngle: 30, upAngle: 80, startAt: 'down', side: 'both', cameraAngle: 'front' }),
+  // คาร์ดิโอสลับซ้าย-ขวา
+  cardio: preset({ type: 'alternate', group: 'cardio', joints: ['hip'], downAngle: 120, upAngle: 155, cameraAngle: 'side', alternate: true }),
+  // ค้างนิ่ง
+  hold: preset({ type: 'hold', group: 'hold', joints: ['shoulder', 'hip', 'ankle'], downAngle: null, upAngle: null, cameraAngle: 'side' }),
+}
+
+// มุมข้อต่อที่แสดงบนจอ -> key ของ i18n camera.joints.*
+export const jointLabelKey = (config) => {
+  const metric = Array.isArray(config?.joints) ? config.joints[0] : config?.joints
+  return config?.type === 'hold' ? null : metric
+}

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
 import { motion } from 'framer-motion'
-import { Check, Dumbbell, Footprints, Pause, Play, TriangleAlert, Wind, X } from 'lucide-react'
+import { Camera, Check, Dumbbell, Footprints, Pause, Play, TriangleAlert, Wind, X } from 'lucide-react'
 import { getAnatomy } from '../utils/exerciseAnatomy'
 import { GUIDE_KEYS, MEDIA_VIEWS, getExerciseMedia, getGuidePattern } from '../utils/exerciseMedia'
 import ExerciseBadges from './ExerciseBadges'
@@ -54,7 +54,8 @@ function Segmented({ label, value, options, onChange }) {
 
 // ป๊อปอัปรายละเอียดท่า: วิดีโอ Anatomy ขนาดใหญ่ (เล่นทันทีเมื่อเปิด หยุดเมื่อปิด) + รูป Anatomy ที่กล้ามเนื้อเป้าหมายเต้นเป็นสีแดง
 // + คำแนะนำมือใหม่ 3 ข้อ (การวางเท้า / การหายใจ / ข้อควรระวัง) ; onSelect(exercise) = เลือกท่านี้ไปกรอกเซต/ครั้ง
-export default function ExerciseDetailModal({ exercise, categoryLabel, onSelect, onClose }) {
+// onOpenCamera(exercise): เปิดกล้อง AI นับครั้งด้วยท่านี้ทันที (ไม่ส่ง = ไม่แสดงปุ่ม)
+export default function ExerciseDetailModal({ exercise, categoryLabel, onSelect, onOpenCamera, onClose }) {
   const { t } = useTranslation()
   const anatomy = getAnatomy(exercise.name)
   const [unavailable, setUnavailable] = useState(false) // โหลดสื่อไม่ได้ทุกแบบ -> แสดง Anatomy แทน
@@ -257,6 +258,20 @@ export default function ExerciseDetailModal({ exercise, categoryLabel, onSelect,
           </ol>
 
           {media && <p className="mt-3 text-[10px] text-slate-600">{t('exerciseLibrary.credit')}</p>}
+
+          {onOpenCamera && exercise.trackingConfig && (
+            <button
+              type="button"
+              onClick={() => {
+                videoRef.current?.pause()
+                onOpenCamera(exercise)
+              }}
+              className="btn-ghost mt-4 flex w-full items-center justify-center gap-1.5 border-emerald-400/30 text-emerald-200"
+            >
+              <Camera className="h-4 w-4" aria-hidden />
+              {t('exerciseLibrary.trackWithCamera')}
+            </button>
+          )}
 
           <div className="mt-4 flex gap-2">
             <button type="button" onClick={close} className="btn-ghost flex-1">

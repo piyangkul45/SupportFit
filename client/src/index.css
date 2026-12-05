@@ -141,6 +141,22 @@ body {
   animation: toast-in 0.25s ease-out;
 }
 
+/* ข้อความ "ตำแหน่งพอดีแล้ว" ของกล้อง AI: ค้าง 2.5 วิ แล้วจางหาย (เปลี่ยนแค่ความทึบ จึงไม่ปิดตอน reduced motion) */
+@keyframes ready-out {
+  0%,
+  80% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    visibility: hidden;
+  }
+}
+
+.animate-ready-out {
+  animation: ready-out 3s ease-in forwards;
+}
+
 /* ---- Auth screens ---- */
 @layer components {
   /* การ์ด glassmorphism ของหน้า Auth: ขอบไล่สีบางๆ + แสงสะท้อนด้านบน */

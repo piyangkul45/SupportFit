@@ -662,24 +662,25 @@
   "camera": {
     "open": "AI camera",
     "close": "Close camera",
-    "title": "AI Camera · Squat",
-    "subtitle": "Place the camera to your side, showing shoulders to ankles",
+    "title": "AI Camera · {{exercise}}",
+    "subtitle": "Auto rep counting & form check for {{count}} exercises",
     "loading": "Starting the camera and loading the model…",
-    "knee": "Knee",
     "repsLabel": "{{count}} reps",
     "summary": "{{reps}} reps · about {{kcal}} kcal",
     "reset": "Reset count",
     "save": "Finish set and save",
     "privacy": "Video is processed on your device and never uploaded",
     "hints": {
-      "noBody": "Step back so the camera sees your shoulders to ankles",
-      "standUp": "Stand straight to start counting",
-      "ready": "Ready. Squat until your knee is at 90° or lower"
+      "noBody": "Step back so the camera sees your whole body",
+      "standUp": "Get into the starting position to begin",
+      "ready": "Ready. Start your reps",
+      "hold": "Hold correct form, the timer runs automatically",
+      "alternate": "Alternate left and right, every rep counts"
     },
     "warnings": {
-      "depth": "Go lower!",
-      "almost": "A little lower!",
-      "back": "Keep your back straight"
+      "range": "Full range",
+      "lockout": "Extend fully",
+      "posture": "Fix your posture"
     },
     "counters": {
       "total": "🔢 Total",
@@ -694,13 +695,8 @@
       "repBad": "❌ Rep {{n}}: wrong ({{reasons}})",
       "liveBad": "Rep {{n}}: wrong! {{tip}}",
       "reasons": {
-        "TOO_SHALLOW": "not deep enough",
-        "BAD_POSTURE": "leaning forward"
-      },
-      "tips": {
-        "almost": "Bend your knees a bit more",
-        "depth": "Squat deeper",
-        "back": "Straighten your back"
+        "TOO_SHALLOW": "partial range",
+        "BAD_POSTURE": "posture"
       },
       "separator": " / "
     },
@@ -710,7 +706,7 @@
     },
     "result": {
       "title": "Workout summary",
-      "subtitle": "Bodyweight Squat · AI form check",
+      "subtitle": "{{exercise}} · AI form check",
       "total": "Total",
       "accuracy": "Accuracy",
       "correct": "Correct",
@@ -726,7 +722,9 @@
         "BAD_POSTURE_one": "Leaning too far forward on 1 rep: brace your core, open your chest, look straight ahead and don’t let your shoulders drift far past your toes.",
         "BAD_POSTURE_other": "Leaning too far forward on {{count}} reps: brace your core, open your chest, look straight ahead and don’t let your shoulders drift far past your toes.",
         "great": "Great form on every rep! Try more reps or another set for a challenge.",
-        "none": "No reps counted yet. Stand so the camera sees shoulders to ankles, then squat until your knee is at 90° or lower."
+        "none": "No reps counted yet. Frame your whole body, get into the start position, and use full range.",
+        "TOO_SHALLOW": "Partial range {{count}} times: {{advice}}",
+        "BAD_POSTURE": "Posture issues {{count}} times: {{advice}}"
       },
       "save": "Save {{reps}} reps",
       "save_one": "Save 1 rep",
@@ -740,9 +738,29 @@
         "TOO_SHALLOW_one": "didn’t squat deep enough on 1 rep",
         "TOO_SHALLOW_other": "didn’t squat deep enough on {{count}} reps",
         "BAD_POSTURE_one": "leaned too far forward on 1 rep",
-        "BAD_POSTURE_other": "leaned too far forward on {{count}} reps"
+        "BAD_POSTURE_other": "leaned too far forward on {{count}} reps",
+        "TOO_SHALLOW": "partial range {{count}} times",
+        "BAD_POSTURE": "posture issues {{count}} times"
       },
-      "noMistakes": "No mistakes found, every rep was correct 🎉"
+      "noMistakes": "No mistakes found, every rep was correct 🎉",
+      "holdLine": "Held good form for {{time}}",
+      "saveTime": "Save {{time}}",
+      "advice": {
+        "range": {
+          "push": "lower until elbows are below 90°, then press until arms are nearly straight",
+          "pull": "pull until elbows bend below 75°, then fully straighten your arms every rep",
+          "knee": "squat until knees are below 95° (thighs parallel), then stand tall",
+          "hinge": "push hips back below 110°, then squeeze glutes to lock out",
+          "core": "crunch or raise your legs through the full range, return under control",
+          "raise": "raise to the target height, then lower fully before the next rep",
+          "cardio": "move through the full range every beat"
+        },
+        "posture": {
+          "upright": "brace your core, chest up, look forward",
+          "bodyLine": "brace abs and glutes so shoulders, hips and ankles form a line",
+          "noSwing": "use a lighter weight and keep your torso still"
+        }
+      }
     },
     "errors": {
       "denied": "Camera permission was denied. Allow the camera in your browser and try again.",
@@ -750,6 +768,77 @@
       "busy": "The camera is being used by another app.",
       "insecure": "Browsers only allow the camera on HTTPS or localhost.",
       "failed": "Could not start the AI camera. Check your connection and try again."
+    },
+    "exercise": "Exercise",
+    "mute": "Mute coach",
+    "unmute": "Unmute coach",
+    "progress": "Range of motion",
+    "paused": "Counting paused",
+    "joints": {
+      "elbow": "Elbow",
+      "knee": "Knee",
+      "hip": "Hip",
+      "shoulder": "Shoulder",
+      "torsoTilt": "Torso",
+      "wristSpread": "Hand gap"
+    },
+    "cameraAngle": {
+      "side": "📐 Turn sideways to the camera (45–90°)",
+      "front": "📐 Face the camera"
+    },
+    "framing": {
+      "noBody": "No body detected. Step into full view",
+      "tooClose": "Please step back a little so your whole body is visible",
+      "tooFar": "Please move a little closer to the camera",
+      "offCenter": "Move to the center of the screen",
+      "ok": "Perfect position. Start exercising!"
+    },
+    "voiceFraming": {
+      "noBody": "Step into full view",
+      "tooClose": "Please step back a little",
+      "tooFar": "Please move a little closer",
+      "offCenter": "Move to the center",
+      "ok": "Perfect position. Start when ready"
+    },
+    "cues": {
+      "range": {
+        "push": "Go deeper, elbows below 90°",
+        "pull": "Pull all the way",
+        "knee": "Go a bit lower",
+        "hinge": "Hinge your hips deeper",
+        "core": "Full crunch / leg raise",
+        "raise": "Raise all the way",
+        "cardio": "Full range"
+      },
+      "lockout": {
+        "push": "Fully extend your arms",
+        "pull": "Fully straighten your arms",
+        "knee": "Stand up straight",
+        "hinge": "Lock out your hips",
+        "core": "Return fully",
+        "raise": "Lower all the way",
+        "cardio": "Return fully"
+      },
+      "deep": {
+        "push": "💪 Deep enough, push!",
+        "pull": "💪 Got it, lower slowly",
+        "knee": "💪 Deep enough, drive up!",
+        "hinge": "💪 Good, drive hips forward!",
+        "core": "💪 Good, return slowly",
+        "raise": "💪 Good, lower slowly",
+        "cardio": "💪 Nice!"
+      },
+      "posture": {
+        "upright": "Chest up, back straight",
+        "bodyLine": "Keep a straight body line",
+        "noSwing": "Don't swing your body"
+      },
+      "position": "Lower your body parallel to the floor"
+    },
+    "hold": {
+      "time": "⏱️ Time in form",
+      "inForm": "✅ Good form, timer running",
+      "outOfForm": "Timer paused: fix your form"
     }
   },
 
@@ -920,6 +1009,7 @@
     },
     "credit": "SupportFit 3D athlete model. Orange-red muscles = target muscles, lighter orange = supporting muscles.",
     "select": "Choose this exercise",
+    "trackWithCamera": "Count reps with AI camera",
     "close": "Close",
     "tips": {
       "squat": {
