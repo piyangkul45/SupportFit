@@ -134,11 +134,11 @@ test('squat: leaning the torso too far is a posture fault', () => {
   assert.equal(tracker.summary().faultCounts[REP_STATUS.BAD_POSTURE], 1)
 })
 
-test('push up: elbow below 90° then above 160° counts one rep', () => {
+test('push: elbow below 110° then above 150° counts one rep', () => {
   const tracker = createExerciseTracker(configOf('Bench Press'))
   const state = play(tracker, elbowPose, [170, 80, 170, 80, 170])
   assert.equal(state.correctReps, 2)
-  const partial = play(createExerciseTracker(configOf('Bench Press')), elbowPose, [170, 110, 170])
+  const partial = play(createExerciseTracker(configOf('Bench Press')), elbowPose, [170, 125, 170])
   assert.equal(partial.correctReps, 0)
   assert.equal(partial.incorrectReps, 1)
 })
@@ -281,56 +281,80 @@ test('voice coach: guidance has a cooldown, counts always speak, mute silences',
   assert.deepEqual(said, ['ถอยหลัง', 'เข้ามาใกล้', 'เข้ามาใกล้', '1', '2'])
 })
 
-// ท่านอนราบมองจากด้านข้าง (กล้องระดับพื้น): ข้างซ้ายหันเข้ากล้องชัด ข้างขวาถูกบัง (visibility ต่ำ)
-function lying({ left = 0.12, right = 0.88, floor = 0.8, near = 0.9, far = 0.2, head = 0.9 } = {}) {
-  const at = (fraction) => left + (right - left) * fraction
+// ท่าพื้นมองจากด้านข้าง: ข้างซ้ายหันเข้ากล้อง ข้างขวาถูกบัง ; เท้าอยู่นอกจอได้
+function floorPose({ near = 0.6, head = 0.6, feet = 0, wristX = 0.3 } = {}) {
   const landmarks = blank()
-  place(landmarks, { 0: { x: left, y: floor - 0.08 }, 7: { x: left + 0.02, y: floor - 0.09 } }, head)
-  place(landmarks, {
-    11: { x: at(0.15), y: floor - 0.1 }, 13: { x: at(0.15), y: floor - 0.05 }, 15: { x: at(0.15), y: floor },
-    23: { x: at(0.55), y: floor - 0.08 }, 25: { x: at(0.78), y: floor - 0.05 }, 27: { x: at(0.97), y: floor - 0.02 },
-    29: { x: right, y: floor - 0.02 }, 31: { x: right, y: floor },
-  }, near)
-  place(landmarks, { 12: { x: at(0.15), y: floor - 0.1 }, 24: { x: at(0.55), y: floor - 0.08 }, 28: { x: at(0.97), y: floor - 0.02 } }, far)
+  place(landmarks, { 0: { x: 0.15, y: 0.55 }, 7: { x: 0.17, y: 0.54 } }, head)
+  place(landmarks, { 11: { x: 0.3, y: 0.55 }, 13: { x: 0.3, y: 0.65 }, 15: { x: wristX, y: 0.75 }, 23: { x: 0.65, y: 0.58 }, 25: { x: 0.85, y: 0.62 } }, near)
+  place(landmarks, { 27: { x: 1.05, y: 0.66 }, 12: { x: 0.3, y: 0.55 }, 14: { x: 0.3, y: 0.65 }, 16: { x: 0.3, y: 0.75 } }, feet)
   return landmarks
 }
 
-test('horizontal framing: a full side-on body spanning 55–90% of the width is ok', () => {
-  const options = { orientation: 'horizontal' }
-  assert.equal(assessFraming(lying(), options).status, 'ok')
-  // แนวตั้งเดิมจะไม่ผ่านเพราะเห็นไหล่/สะโพกแค่ข้างเดียวไม่ถึง 0.65 ครบ ; แนวนอนใช้ข้างที่ชัดที่สุดพอ
-  assert.equal(assessFraming(lying({ near: 0.5 }), options).status, 'ok')
-  assert.equal(assessFraming(lying({ near: 0.4 }), options).status, 'noBody')
-  // ศีรษะหรือเท้าตกขอบซ้าย/ขวา/ล่าง = ถอยหลัง
-  assert.equal(assessFraming(lying({ left: 0.01 }), options).status, 'tooClose')
-  assert.equal(assessFraming(lying({ right: 0.995 }), options).status, 'tooClose')
-  assert.equal(assessFraming(lying({ floor: 0.995 }), options).status, 'tooClose')
-  assert.equal(assessFraming(lying({ head: 0.3 }), options).status, 'tooClose')
-  // ตัวเล็กกว่า 55% = เข้ามาใกล้
-  assert.equal(assessFraming(lying({ left: 0.3, right: 0.75 }), options).status, 'tooFar')
-  // อยู่ใน ok แล้ว ขยับเหลือ 52% ยังพอดี
-  assert.equal(assessFraming(lying({ left: 0.24, right: 0.76 }), { ...options, wasOk: true }).status, 'ok')
+test('torso framing: non-standing exercises need only head, torso and the working arm', () => {
+  const pushUp = { framing: 'torso', limb: ['elbow', 'wrist'] }
+  assert.equal(assessFraming(floorPose(), pushUp).status, 'ok') // ข้อเท้าหลุดจอก็นับได้
+  assert.equal(assessFraming(floorPose({ near: 0.36, head: 0.36 }), pushUp).status, 'ok')
+  assert.equal(assessFraming(floorPose({ near: 0.3 }), pushUp).status, 'noBody')
+  assert.equal(assessFraming(floorPose({ head: 0.2 }), pushUp).status, 'tooClose')
+  assert.equal(assessFraming(floorPose({ wristX: -0.05 }), pushUp).status, 'tooClose') // แขนที่ออกแรงหลุดจอ
+  // ท่ายืนแบบเดิมยังต้องเห็นหัวจรดเท้า
+  assert.equal(assessFraming(floorPose()).status, 'noBody')
+  // guard ใช้ trackingConfig ของท่าได้โดยตรง
+  const guard = createFramingGuard({ ...configOf('Push Up'), frames: 2 })
+  guard.update(floorPose())
+  assert.equal(guard.update(floorPose()), 'ok')
 })
 
-test('horizontal: push up counts from the camera-side arm even when the far arm is hidden', () => {
-  const config = configOf('Push Up')
-  assert.equal(config.orientation, 'horizontal')
-  const tracker = createExerciseTracker(config)
-  // ข้างที่หันเข้ากล้อง visibility 0.47 (ต่ำกว่าเกณฑ์ท่ายืน 0.5 แต่ผ่านเกณฑ์ท่านอน 0.45) อีกข้างถูกบัง
-  const pose = (angle) => {
-    const [shoulder, elbow, wrist] = triple({ x: 0.3, y: 0.6 }, angle, 0.12)
-    const landmarks = place(blank(), { 11: shoulder, 13: elbow, 15: wrist, 23: { x: 0.6, y: 0.62 }, 27: { x: 0.9, y: 0.65 } }, 0.47)
-    return place(landmarks, { 12: shoulder, 14: elbow, 16: wrist }, 0.1)
-  }
-  assert.equal(play(tracker, pose, [170, 80, 170, 80, 170]).correctReps, 2)
-  // ท่ายืนใช้เกณฑ์ 0.5 จึงมองไม่เห็นจุดชุดเดียวกัน
-  assert.equal(createExerciseTracker(configOf('Bench Press')).update(pose(170)).tracking, true)
-  assert.equal(createExerciseTracker(configOf('Overhead Press')).update(pose(170)).tracking, false)
-})
-
-test('floor exercises are marked horizontal', () => {
-  for (const name of ['Push Up', 'Plank', 'Mountain Climber', 'Hip Thrust', 'Crunch', 'Bench Press', 'Inverted Row']) {
+test('every non-standing exercise uses torso framing (no fallback to standing rules)', () => {
+  const nonStanding = [
+    'Push Up', 'Plank', 'Bench Press', 'Incline Bench Press', 'Dumbbell Bench Press', 'Crunch', 'Hanging Leg Raise', 'Hip Thrust',
+    'Mountain Climber', 'Dips', 'Rowing Machine', 'Lat Pulldown', 'Leg Press', 'Leg Extension', 'Leg Curl', 'Inverted Row',
+    'Pull Up', 'Chin Up', 'Muscle Up', 'Handstand Push Up', 'Cycling', 'Stationary Bike', 'Burpee', 'Yoga',
+  ]
+  for (const name of nonStanding) assert.equal(configOf(name).framing, 'torso', name)
+  for (const name of ['Push Up', 'Plank', 'Mountain Climber', 'Hip Thrust', 'Crunch', 'Bench Press']) {
     assert.equal(configOf(name).orientation, 'horizontal', name)
   }
-  assert.equal(configOf('Bodyweight Squat').orientation, 'vertical')
+  assert.equal(configOf('Bodyweight Squat').framing, 'full')
+  assert.deepEqual([configOf('Push Up').downAngle, configOf('Push Up').upAngle], [110, 150])
+  assert.deepEqual([configOf('Crunch').downAngle, configOf('Crunch').upAngle], [105, 145])
+  assert.deepEqual([configOf('Hanging Leg Raise').downAngle, configOf('Hanging Leg Raise').upAngle], [105, 145])
+})
+
+test('non-standing: push up counts from the camera-side arm at visibility 0.36 with the far arm hidden', () => {
+  const tracker = createExerciseTracker(configOf('Push Up'))
+  const pose = (angle) => {
+    const [shoulder, elbow, wrist] = triple({ x: 0.3, y: 0.6 }, angle, 0.12)
+    const landmarks = place(blank(), { 11: shoulder, 13: elbow, 15: wrist, 23: { x: 0.6, y: 0.62 }, 25: { x: 0.75, y: 0.64 } }, 0.36)
+    return place(landmarks, { 12: shoulder, 14: elbow, 16: wrist }, 0.1)
+  }
+  assert.equal(play(tracker, pose, [170, 90, 170, 90, 170]).correctReps, 2)
+  assert.equal(createExerciseTracker(configOf('Overhead Press')).update(pose(170)).tracking, false) // ท่ายืนใช้เกณฑ์ 0.5
+})
+
+test('hybrid: push up counts from the shoulder dropping toward the wrist when the elbow angle is unreliable', () => {
+  const tracker = createExerciseTracker(configOf('Push Up'))
+  // กล้องเฉียง: มุมศอกที่เห็นค้าง ~140° ตลอด (ไม่ถึง 110° และไม่ถึง 150°) แต่ไหล่ลดระดับลงหาข้อมือจริง
+  const pose = (height) => {
+    const wrist = { x: 0.3, y: 0.8 }
+    const shoulder = { x: 0.3, y: 0.8 - height }
+    const [, , bent] = triple({ x: 0.3, y: 0.8 - height / 2 }, 140, height / 2)
+    return place(blank(), { 11: shoulder, 13: { x: 0.3, y: 0.8 - height / 2 }, 15: { ...wrist, x: bent.x }, 23: { x: 0.6, y: 0.8 - 0.4 * height }, 25: { x: 0.8, y: 0.8 } }, 0.8)
+  }
+  const state = play(tracker, pose, [0.3, 0.12, 0.3, 0.12, 0.3, 0.12, 0.3])
+  assert.equal(state.correctReps, 3)
+  assert.equal(state.incorrectReps, 0)
+  // ลงไม่ถึง 60% ของระยะ = ไม่สุด
+  assert.equal(play(createExerciseTracker(configOf('Push Up')), pose, [0.3, 0.21, 0.3]).correctReps, 0)
+})
+
+test('plank: timer starts as soon as shoulder, hip and knee line up', () => {
+  const tracker = createExerciseTracker(configOf('Plank'))
+  const plank = (hipY) => place(blank(), { 11: { x: 0.2, y: 0.6 }, 23: { x: 0.5, y: hipY }, 25: { x: 0.7, y: 0.6 } }, 0.4)
+  let at = 0
+  tracker.update(plank(0.6), 1, (at += 100))
+  const state = tracker.update(plank(0.6), 1, (at += 100))
+  assert.equal(state.inForm, true)
+  assert.equal(Math.round(state.holdMs), 100)
+  assert.equal(tracker.update(plank(0.75), 1, (at += 100)).issue, 'posture')
 })

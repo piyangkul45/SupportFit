@@ -773,6 +773,7 @@
     "mute": "Mute coach",
     "unmute": "Unmute coach",
     "progress": "Range of motion",
+    "skipFraming": "Skip framing & start now",
     "paused": "Counting paused",
     "joints": {
       "elbow": "Elbow",

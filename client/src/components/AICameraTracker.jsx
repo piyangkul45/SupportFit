@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
-import { Flame, Lightbulb, Play, RotateCcw, Save, Square, TriangleAlert, Volume2, VolumeX, X } from 'lucide-react'
+import { FastForward, Flame, Lightbulb, Play, RotateCcw, Save, Square, TriangleAlert, Volume2, VolumeX, X } from 'lucide-react'
 import { calculateCaloriesBurned } from '../utils/calories'
 import { CATEGORIES, EXERCISES, findExercise } from '../utils/exerciseCatalog'
 import {
@@ -353,12 +353,15 @@ export default function AICameraTracker({ bodyWeightKg, onSave, onClose, initial
   const configRef = useRef(config)
   const [initial] = useState(() => ({
     tracker: createExerciseTracker(config),
-    framing: createFramingGuard({ framing: config.framing, orientation: config.orientation }),
+    framing: createFramingGuard(config),
   }))
   const trackerRef = useRef(initial.tracker)
   const framingRef = useRef(initial.framing)
   const activeRef = useRef({ ms: 0, lastAt: null }) // เวลาที่อยู่ในกรอบพอดี (ใช้เป็นเวลาของคาร์ดิโอ)
   const pausedRef = useRef(false) // เปิดการ์ดสรุปอยู่ = ไม่นับเพิ่ม (กล้องยังเปิดไว้ เล่นต่อได้ทันที)
+  // ข้ามการจัดระยะ: ผู้ใช้กดบังคับเริ่มนับทันที (ท่าที่กล้องจัดกรอบยาก) ใช้ต่อจนปิดกล้อง
+  const skipFramingRef = useRef(false)
+  const [skipFraming, setSkipFraming] = useState(false)
   const [status, setStatus] = useState('loading') // 'loading' | 'running' | 'error'
   const [errorKey, setErrorKey] = useState(null)
   const [view, setView] = useState(EMPTY_VIEW)
@@ -394,7 +397,8 @@ export default function AICameraTracker({ bodyWeightKg, onSave, onClose, initial
       return
     }
     // ระยะกล้องไม่พอดี = หยุดนับชั่วคราว (ส่ง null ให้ตัวนับ: สถานะเดิมค้างไว้ ท่าค้างหยุดเวลา)
-    const framing = framingRef.current.update(landmarks)
+    const checked = framingRef.current.update(landmarks)
+    const framing = skipFramingRef.current && landmarks ? 'ok' : checked
     const inFrame = framing === 'ok'
     const next = trackerRef.current.update(inFrame ? landmarks : null, video.videoWidth / video.videoHeight)
 
@@ -519,7 +523,7 @@ export default function AICameraTracker({ bodyWeightKg, onSave, onClose, initial
     const nextConfig = nextExercise.trackingConfig
     configRef.current = nextConfig
     trackerRef.current = createExerciseTracker(nextConfig)
-    framingRef.current = createFramingGuard({ framing: nextConfig.framing, orientation: nextConfig.orientation })
+    framingRef.current = createFramingGuard(nextConfig)
     activeRef.current = { ms: 0, lastAt: null }
     pausedRef.current = false
     spokenRef.current = { totalReps: 0, issue: null, holdSec: 0 }
@@ -724,7 +728,7 @@ export default function AICameraTracker({ bodyWeightKg, onSave, onClose, initial
               )}
 
               {/* ข้อความจัดระยะกล้อง (แบบหน้าสแกนของแอปธนาคาร) ; พอดีแล้ว = ข้อความเขียวแล้วจางหายเอง ให้เห็นวิดีโอเต็มที่ */}
-              <div className="pointer-events-none absolute inset-x-3 top-[7.5rem] flex justify-center sm:top-20">
+              <div className="pointer-events-none absolute inset-x-3 top-[7.5rem] flex flex-col items-center sm:top-20">
                 <p
                   key={view.framing}
                   role="status"
@@ -736,6 +740,19 @@ export default function AICameraTracker({ bodyWeightKg, onSave, onClose, initial
                   {!inFrame && horizontal && <span className="mt-0.5 block text-xs font-semibold opacity-90">{cameraTip}</span>}
                   {!inFrame && started && <span className="ml-1.5 text-xs font-semibold opacity-90">· {t('camera.paused')}</span>}
                 </p>
+                {!inFrame && !skipFraming && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      skipFramingRef.current = true
+                      setSkipFraming(true)
+                    }}
+                    className="pointer-events-auto mt-2 flex items-center gap-1.5 rounded-xl border border-white/30 bg-black/70 px-3 py-1.5 text-xs font-semibold text-white hover:bg-black/85"
+                  >
+                    <FastForward className="h-3.5 w-3.5" aria-hidden />
+                    {t('camera.skipFraming')}
+                  </button>
+                )}
               </div>
 
               {/* ข้อความแนะนำฟอร์มสด */}
