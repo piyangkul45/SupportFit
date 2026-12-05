@@ -4,7 +4,14 @@ import { useTranslation } from 'react-i18next'
 import { Flame, Lightbulb, Play, RotateCcw, Save, Square, TriangleAlert, Volume2, VolumeX, X } from 'lucide-react'
 import { calculateCaloriesBurned } from '../utils/calories'
 import { CATEGORIES, EXERCISES, findExercise } from '../utils/exerciseCatalog'
-import { REP_STATUS, createExerciseTracker, createFramingGuard, jointLabelKey, statusOfFault } from '../utils/exerciseTrackingRules'
+import {
+  REP_STATUS,
+  createExerciseTracker,
+  createFramingGuard,
+  isHorizontal,
+  jointLabelKey,
+  statusOfFault,
+} from '../utils/exerciseTrackingRules'
 import { loadPose } from '../utils/poseLoader'
 import { createVoiceCoach } from '../utils/speech'
 import Spinner, { ButtonLabel } from './Spinner'
@@ -346,7 +353,7 @@ export default function AICameraTracker({ bodyWeightKg, onSave, onClose, initial
   const configRef = useRef(config)
   const [initial] = useState(() => ({
     tracker: createExerciseTracker(config),
-    framing: createFramingGuard({ framing: config.framing }),
+    framing: createFramingGuard({ framing: config.framing, orientation: config.orientation }),
   }))
   const trackerRef = useRef(initial.tracker)
   const framingRef = useRef(initial.framing)
@@ -512,7 +519,7 @@ export default function AICameraTracker({ bodyWeightKg, onSave, onClose, initial
     const nextConfig = nextExercise.trackingConfig
     configRef.current = nextConfig
     trackerRef.current = createExerciseTracker(nextConfig)
-    framingRef.current = createFramingGuard({ framing: nextConfig.framing })
+    framingRef.current = createFramingGuard({ framing: nextConfig.framing, orientation: nextConfig.orientation })
     activeRef.current = { ms: 0, lastAt: null }
     pausedRef.current = false
     spokenRef.current = { totalReps: 0, issue: null, holdSec: 0 }
@@ -596,6 +603,9 @@ export default function AICameraTracker({ bodyWeightKg, onSave, onClose, initial
   const statusTone = started ? STATUS_TONES[view.currentRepStatus] : 'text-white/90'
   const unit = (count) => t('camera.counters.unit', { count })
   const jointKey = jointLabelKey(config)
+  // ท่านอนราบ: แนะนำวางกล้องระดับพื้น + กรอบนำสายตาแนวนอนครึ่งล่างของจอ
+  const horizontal = isHorizontal(config)
+  const cameraTip = t(horizontal ? 'camera.cameraAngle.floor' : `camera.cameraAngle.${config.cameraAngle}`)
   const holdTime = formatTime(view.holdSec)
 
   // portal: การ์ดแม่มี overflow และ animation transform ซึ่งจะครอบ position: fixed ของ modal
@@ -629,7 +639,7 @@ export default function AICameraTracker({ bodyWeightKg, onSave, onClose, initial
                 </optgroup>
               ))}
             </select>
-            <p className="mt-1 truncate text-xs text-slate-400">{t(`camera.cameraAngle.${config.cameraAngle}`)}</p>
+            <p className="mt-1 line-clamp-2 text-xs text-slate-400">{cameraTip}</p>
           </div>
           <button
             type="button"
@@ -656,7 +666,9 @@ export default function AICameraTracker({ bodyWeightKg, onSave, onClose, initial
               {/* กรอบนำสายตา: ส้ม = ยังไม่พอดี, เขียว = พร้อม */}
               <div
                 aria-hidden
-                className={`pointer-events-none absolute inset-x-[12%] inset-y-[4%] rounded-[2rem] border-4 border-dashed transition-colors duration-300 ${FRAME_TONES[view.framing]}`}
+                className={`pointer-events-none absolute rounded-[2rem] border-4 border-dashed transition-colors duration-300 ${
+                  horizontal ? 'inset-x-[3%] bottom-[5%] top-[38%]' : 'inset-x-[12%] inset-y-[4%]'
+                } ${FRAME_TONES[view.framing]}`}
               />
 
               {/* ตัวเลขใหญ่: จำนวนครั้ง (สีตามผลครั้งล่าสุด) หรือเวลาที่ค้างท่าถูกฟอร์ม */}
@@ -721,6 +733,7 @@ export default function AICameraTracker({ bodyWeightKg, onSave, onClose, initial
                   }`}
                 >
                   {t(`camera.framing.${view.framing}`)}
+                  {!inFrame && horizontal && <span className="mt-0.5 block text-xs font-semibold opacity-90">{cameraTip}</span>}
                   {!inFrame && started && <span className="ml-1.5 text-xs font-semibold opacity-90">· {t('camera.paused')}</span>}
                 </p>
               </div>

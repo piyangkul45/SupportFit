@@ -784,7 +784,8 @@
     },
     "cameraAngle": {
       "side": "📐 Turn sideways to the camera (45–90°)",
-      "front": "📐 Face the camera"
+      "front": "📐 Face the camera",
+      "floor": "📐 Place the camera low at floor level, side-on, so your whole body is visible lying flat"
     },
     "framing": {
       "noBody": "No body detected. Step into full view",

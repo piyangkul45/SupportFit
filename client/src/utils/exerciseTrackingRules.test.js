@@ -280,3 +280,57 @@ test('voice coach: guidance has a cooldown, counts always speak, mute silences',
   assert.equal(coach.guide('ถอยหลัง'), false)
   assert.deepEqual(said, ['ถอยหลัง', 'เข้ามาใกล้', 'เข้ามาใกล้', '1', '2'])
 })
+
+// ท่านอนราบมองจากด้านข้าง (กล้องระดับพื้น): ข้างซ้ายหันเข้ากล้องชัด ข้างขวาถูกบัง (visibility ต่ำ)
+function lying({ left = 0.12, right = 0.88, floor = 0.8, near = 0.9, far = 0.2, head = 0.9 } = {}) {
+  const at = (fraction) => left + (right - left) * fraction
+  const landmarks = blank()
+  place(landmarks, { 0: { x: left, y: floor - 0.08 }, 7: { x: left + 0.02, y: floor - 0.09 } }, head)
+  place(landmarks, {
+    11: { x: at(0.15), y: floor - 0.1 }, 13: { x: at(0.15), y: floor - 0.05 }, 15: { x: at(0.15), y: floor },
+    23: { x: at(0.55), y: floor - 0.08 }, 25: { x: at(0.78), y: floor - 0.05 }, 27: { x: at(0.97), y: floor - 0.02 },
+    29: { x: right, y: floor - 0.02 }, 31: { x: right, y: floor },
+  }, near)
+  place(landmarks, { 12: { x: at(0.15), y: floor - 0.1 }, 24: { x: at(0.55), y: floor - 0.08 }, 28: { x: at(0.97), y: floor - 0.02 } }, far)
+  return landmarks
+}
+
+test('horizontal framing: a full side-on body spanning 55–90% of the width is ok', () => {
+  const options = { orientation: 'horizontal' }
+  assert.equal(assessFraming(lying(), options).status, 'ok')
+  // แนวตั้งเดิมจะไม่ผ่านเพราะเห็นไหล่/สะโพกแค่ข้างเดียวไม่ถึง 0.65 ครบ ; แนวนอนใช้ข้างที่ชัดที่สุดพอ
+  assert.equal(assessFraming(lying({ near: 0.5 }), options).status, 'ok')
+  assert.equal(assessFraming(lying({ near: 0.4 }), options).status, 'noBody')
+  // ศีรษะหรือเท้าตกขอบซ้าย/ขวา/ล่าง = ถอยหลัง
+  assert.equal(assessFraming(lying({ left: 0.01 }), options).status, 'tooClose')
+  assert.equal(assessFraming(lying({ right: 0.995 }), options).status, 'tooClose')
+  assert.equal(assessFraming(lying({ floor: 0.995 }), options).status, 'tooClose')
+  assert.equal(assessFraming(lying({ head: 0.3 }), options).status, 'tooClose')
+  // ตัวเล็กกว่า 55% = เข้ามาใกล้
+  assert.equal(assessFraming(lying({ left: 0.3, right: 0.75 }), options).status, 'tooFar')
+  // อยู่ใน ok แล้ว ขยับเหลือ 52% ยังพอดี
+  assert.equal(assessFraming(lying({ left: 0.24, right: 0.76 }), { ...options, wasOk: true }).status, 'ok')
+})
+
+test('horizontal: push up counts from the camera-side arm even when the far arm is hidden', () => {
+  const config = configOf('Push Up')
+  assert.equal(config.orientation, 'horizontal')
+  const tracker = createExerciseTracker(config)
+  // ข้างที่หันเข้ากล้อง visibility 0.47 (ต่ำกว่าเกณฑ์ท่ายืน 0.5 แต่ผ่านเกณฑ์ท่านอน 0.45) อีกข้างถูกบัง
+  const pose = (angle) => {
+    const [shoulder, elbow, wrist] = triple({ x: 0.3, y: 0.6 }, angle, 0.12)
+    const landmarks = place(blank(), { 11: shoulder, 13: elbow, 15: wrist, 23: { x: 0.6, y: 0.62 }, 27: { x: 0.9, y: 0.65 } }, 0.47)
+    return place(landmarks, { 12: shoulder, 14: elbow, 16: wrist }, 0.1)
+  }
+  assert.equal(play(tracker, pose, [170, 80, 170, 80, 170]).correctReps, 2)
+  // ท่ายืนใช้เกณฑ์ 0.5 จึงมองไม่เห็นจุดชุดเดียวกัน
+  assert.equal(createExerciseTracker(configOf('Bench Press')).update(pose(170)).tracking, true)
+  assert.equal(createExerciseTracker(configOf('Overhead Press')).update(pose(170)).tracking, false)
+})
+
+test('floor exercises are marked horizontal', () => {
+  for (const name of ['Push Up', 'Plank', 'Mountain Climber', 'Hip Thrust', 'Crunch', 'Bench Press', 'Inverted Row']) {
+    assert.equal(configOf(name).orientation, 'horizontal', name)
+  }
+  assert.equal(configOf('Bodyweight Squat').orientation, 'vertical')
+})

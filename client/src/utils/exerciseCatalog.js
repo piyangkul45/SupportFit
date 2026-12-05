@@ -16,7 +16,7 @@ export const DEFAULT_MET = { strength: 5, cardio: 6, street: 6 }
 export const EXERCISES = [
   // ---- เวทเทรนนิ่ง ----
   { name: 'Squat', category: 'strength', met: 6, aliases: ['สควอท', 'สควอช', 'back squat'], trackingConfig: T.knee({ posture: 'upright' }) },
-  { name: 'Bench Press', category: 'strength', met: 6, aliases: ['เบนช์เพรส', 'ดันอก'], trackingConfig: T.push() },
+  { name: 'Bench Press', category: 'strength', met: 6, aliases: ['เบนช์เพรส', 'ดันอก'], trackingConfig: T.push({ orientation: 'horizontal' }) },
   { name: 'Deadlift', category: 'strength', met: 6, aliases: ['เดดลิฟต์', 'เด็ดลิฟ'], trackingConfig: T.hinge({ startAt: 'down' }) },
   { name: 'Overhead Press', category: 'strength', met: 5, aliases: ['โอเวอร์เฮดเพรส', 'shoulder press', 'ดันไหล่'], trackingConfig: T.push({ startAt: 'down', side: 'both', cameraAngle: 'front', posture: 'noSwing' }) },
   { name: 'Barbell Row', category: 'strength', met: 5, aliases: ['บาร์เบลโรว์', 'bent over row'], trackingConfig: T.pull({ downAngle: 90, upAngle: 150 }) },
@@ -24,8 +24,8 @@ export const EXERCISES = [
   { name: 'Leg Press', category: 'strength', met: 5, aliases: ['เลกเพรส', 'ถีบขา'], trackingConfig: T.knee({ upAngle: 155 }) },
   { name: 'Lat Pulldown', category: 'strength', met: 3.5, aliases: ['แลตพูลดาวน์', 'ดึงหลัง'], trackingConfig: T.pull({ framing: 'upper' }) },
   { name: 'Incline Bench Press', category: 'strength', met: 5, aliases: ['อินไคลน์เบนช์', 'ดันอกบน'], trackingConfig: T.push() },
-  { name: 'Dumbbell Bench Press', category: 'strength', met: 5, aliases: ['ดัมเบลเบนช์'], trackingConfig: T.push() },
-  { name: 'Hip Thrust', category: 'strength', met: 5, aliases: ['ฮิปทรัสต์', 'ดันสะโพก'], trackingConfig: T.hinge({ startAt: 'down' }) },
+  { name: 'Dumbbell Bench Press', category: 'strength', met: 5, aliases: ['ดัมเบลเบนช์'], trackingConfig: T.push({ orientation: 'horizontal' }) },
+  { name: 'Hip Thrust', category: 'strength', met: 5, aliases: ['ฮิปทรัสต์', 'ดันสะโพก'], trackingConfig: T.hinge({ startAt: 'down', orientation: 'horizontal' }) },
   { name: 'Lunge', category: 'strength', met: 4, aliases: ['ลันจ์', 'ลันช์'], trackingConfig: T.knee({ upAngle: 160 }) },
   { name: 'Bicep Curl', category: 'strength', met: 3.5, aliases: ['ไบเซปเคิร์ล', 'เคิร์ลแขน', 'curl'], trackingConfig: T.pull({ posture: 'noSwing' }) },
   { name: 'Tricep Pushdown', category: 'strength', met: 3.5, aliases: ['ไตรเซปพุชดาวน์', 'กดแขนหลัง'], trackingConfig: T.push({ downAngle: 80, upAngle: 155, startAt: 'down', framing: 'upper' }) },
@@ -57,21 +57,21 @@ export const EXERCISES = [
   { name: 'Yoga', category: 'cardio', met: 2.5, aliases: ['โยคะ'], trackingConfig: T.hold({ cameraAngle: 'front' }) },
 
   // ---- สตรีทเวิร์กเอาต์ ----
-  { name: 'Push Up', category: 'street', met: 3.8, aliases: ['วิดพื้น', 'pushup', 'push-up'], trackingConfig: T.push({ posture: 'bodyLine' }) },
+  { name: 'Push Up', category: 'street', met: 3.8, aliases: ['วิดพื้น', 'pushup', 'push-up'], trackingConfig: T.push({ posture: 'bodyLine', orientation: 'horizontal' }) },
   { name: 'Pull Up', category: 'street', met: 8, aliases: ['ดึงข้อ', 'pullup', 'pull-up'], trackingConfig: T.pull({ cameraAngle: 'front', side: 'both' }) },
   { name: 'Chin Up', category: 'street', met: 8, aliases: ['ชินอัพ', 'ดึงข้อมือหงาย'], trackingConfig: T.pull({ cameraAngle: 'front', side: 'both' }) },
   { name: 'Dips', category: 'street', met: 8, aliases: ['ดิปส์', 'ดิป', 'บาร์คู่'], trackingConfig: T.push() },
   { name: 'Muscle Up', category: 'street', met: 8, aliases: ['มัสเซิลอัพ'], trackingConfig: T.raise({ group: 'pull', downAngle: 40, upAngle: 150, startAt: 'up', cameraAngle: 'front' }) },
-  { name: 'Inverted Row', category: 'street', met: 3.8, aliases: ['ออสเตรเลียนพูลอัพ', 'australian pull up'], trackingConfig: T.pull({ downAngle: 90, upAngle: 150, posture: 'bodyLine' }) },
+  { name: 'Inverted Row', category: 'street', met: 3.8, aliases: ['ออสเตรเลียนพูลอัพ', 'australian pull up'], trackingConfig: T.pull({ downAngle: 90, upAngle: 150, posture: 'bodyLine', orientation: 'horizontal' }) },
   { name: 'Handstand Push Up', category: 'street', met: 8, aliases: ['แฮนด์สแตนด์พุชอัพ', 'วิดพื้นกลับหัว'], trackingConfig: T.push() },
   { name: 'Pistol Squat', category: 'street', met: 5, aliases: ['พิสทอลสควอท', 'สควอทขาเดียว'], trackingConfig: T.knee() },
   { name: 'Bodyweight Squat', category: 'street', met: 5, aliases: ['สควอทตัวเปล่า', 'air squat'], trackingConfig: T.knee({ posture: 'upright' }) },
   { name: 'Jump Squat', category: 'street', met: 8, aliases: ['สควอทกระโดด'], trackingConfig: T.knee({ downAngle: 110, posture: 'upright' }) },
   { name: 'Burpee', category: 'street', met: 8, aliases: ['เบอร์พี'], trackingConfig: T.hinge({ joints: ['torsoTilt'], downAngle: 65, upAngle: 30 }) },
-  { name: 'Mountain Climber', category: 'street', met: 8, aliases: ['เมาท์เทนไคลม์เบอร์', 'ปีนเขาอยู่กับที่'], trackingConfig: T.cardio({ downAngle: 110, upAngle: 150 }) },
+  { name: 'Mountain Climber', category: 'street', met: 8, aliases: ['เมาท์เทนไคลม์เบอร์', 'ปีนเขาอยู่กับที่'], trackingConfig: T.cardio({ downAngle: 110, upAngle: 150, orientation: 'horizontal' }) },
   { name: 'Hanging Leg Raise', category: 'street', met: 3.8, aliases: ['ห้อยยกขา', 'leg raise'], trackingConfig: T.core({ downAngle: 110, upAngle: 160, cameraAngle: 'side' }) },
-  { name: 'Plank', category: 'street', met: 3.8, aliases: ['แพลงก์', 'แพลงค์'], trackingConfig: T.hold({ posture: 'bodyLine' }) },
-  { name: 'Crunch', category: 'street', met: 3.8, aliases: ['ครันช์', 'ซิทอัพ', 'sit up'], trackingConfig: T.core() },
+  { name: 'Plank', category: 'street', met: 3.8, aliases: ['แพลงก์', 'แพลงค์'], trackingConfig: T.hold({ posture: 'bodyLine', orientation: 'horizontal' }) },
+  { name: 'Crunch', category: 'street', met: 3.8, aliases: ['ครันช์', 'ซิทอัพ', 'sit up'], trackingConfig: T.core({ orientation: 'horizontal' }) },
 ]
 
 const normalize = (text) => String(text || '').trim().toLowerCase()

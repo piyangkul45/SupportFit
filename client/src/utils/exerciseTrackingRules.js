@@ -15,6 +15,8 @@
 //   cameraAngle: 'side' | 'front'  แนะนำมุมกล้องก่อนเริ่ม
 //   posture:     null | 'upright' (ลำตัวไม่ก้มเกิน) | 'bodyLine' (ไหล่-สะโพก-ข้อเท้าเป็นเส้นตรง) | 'noSwing' (ไม่เหวี่ยงตัว)
 //   framing:     'full' (ค่าเริ่มต้น หัวจรดเท้า) | 'upper' (หัวถึงสะโพก สำหรับท่าบนเครื่อง)
+//   orientation: 'vertical' (ค่าเริ่มต้น ยืน/นั่ง) | 'horizontal' (ท่านอนราบ/แนวนอน เช่น Push Up, Plank)
+//                แนวนอน = ตรวจกรอบจากข้างที่กล้องเห็นชัดที่สุด + เกณฑ์ visibility ต่ำลง (อีกข้างถูกลำตัวบัง)
 //
 // State machine (type 'rep'): READY -> DOWN (ลงจนผ่าน downAngle) -> UP (กลับผ่าน upAngle) = +1
 //   ลงไม่สุดแล้วกลับขึ้น = นับเป็น "ทำผิด" (TOO_SHALLOW) ไม่บวกเป็นครั้งที่ถูกต้อง
@@ -40,6 +42,10 @@ export const JOINT_POINTS = {
 }
 
 const MIN_VISIBILITY = 0.5
+// ท่านอน: แขน/ขาฝั่งไกลกล้องถูกบัง และจุดข้อต่อจางลงตอนลงต่ำสุด จึงยอมรับ visibility ต่ำกว่า
+export const HORIZONTAL_MIN_VISIBILITY = 0.45
+export const isHorizontal = (config) => config?.orientation === 'horizontal'
+const visibilityOf = (config) => (isHorizontal(config) ? HORIZONTAL_MIN_VISIBILITY : MIN_VISIBILITY)
 // EMA: ค่าใหม่ = เก่า + (วัดได้ - เก่า) × SMOOTHING
 export const SMOOTHING = 0.45
 // ต้องย้อนกลับจากจุดที่ลึกที่สุดเท่านี้ (% ของช่วง) ถึงถือว่ากลับตัว (กัน noise)
@@ -61,15 +67,15 @@ export function torsoLean(shoulder, hip) {
   return (Math.atan2(Math.abs(shoulder.x - hip.x), Math.abs(shoulder.y - hip.y)) * 180) / Math.PI
 }
 
-const visible = (point) => point && (point.visibility ?? 0) >= MIN_VISIBILITY
+const visible = (point, min = MIN_VISIBILITY) => point && (point.visibility ?? 0) >= min
 // x/y ของ MediaPipe เป็นสัดส่วนของกว้าง/สูงภาพ คูณ aspect ให้หน่วยแกนเท่ากันก่อนวัดมุม
 const scaled = (point, aspect) => ({ x: point.x * aspect, y: point.y })
 
-function sidePoints(landmarks, side, names, aspect) {
+function sidePoints(landmarks, side, names, aspect, min = MIN_VISIBILITY) {
   const points = {}
   for (const name of names) {
     const point = landmarks[SIDE[side][name]]
-    if (!visible(point)) return null
+    if (!visible(point, min)) return null
     points[name] = scaled(point, aspect)
   }
   return points
@@ -80,29 +86,30 @@ function sideScore(landmarks, side, names) {
 }
 
 // ค่าวัดของข้างเดียว
-function measureSide(landmarks, side, metric, aspect) {
+function measureSide(landmarks, side, metric, aspect, min = MIN_VISIBILITY) {
   if (metric === 'torsoTilt') {
-    const points = sidePoints(landmarks, side, ['shoulder', 'hip'], aspect)
+    const points = sidePoints(landmarks, side, ['shoulder', 'hip'], aspect, min)
     return points ? torsoLean(points.shoulder, points.hip) : null
   }
   const names = JOINT_POINTS[metric]
-  const points = sidePoints(landmarks, side, names, aspect)
+  const points = sidePoints(landmarks, side, names, aspect, min)
   return points ? jointAngle(points[names[0]], points[names[1]], points[names[2]]) : null
 }
 
 // ค่าวัดของท่า: 'auto' = ข้างที่เห็นชัดกว่า, 'both' = เฉลี่ยสองข้าง (เห็นข้างเดียวก็ใช้ข้างนั้น)
-export function measure(landmarks, metric, side = 'auto', aspect = 1) {
+// 'auto' = Best-Side: เลือกข้างที่ผลรวม visibility สูงกว่า ไม่บังคับให้เห็นครบสองข้าง
+export function measure(landmarks, metric, side = 'auto', aspect = 1, min = MIN_VISIBILITY) {
   if (!landmarks) return null
   if (metric === 'wristSpread') {
     // ระยะข้อมือซ้าย-ขวา เทียบความกว้างไหล่ (กางแขน ≈ 3+, หุบมือชนกัน ≈ 0.3)
     const points = [LM.leftWrist, LM.rightWrist, LM.leftShoulder, LM.rightShoulder].map((index) => landmarks[index])
-    if (!points.every(visible)) return null
+    if (!points.every((point) => visible(point, min))) return null
     const [lw, rw, ls, rs] = points.map((point) => scaled(point, aspect))
     const shoulders = Math.hypot(ls.x - rs.x, ls.y - rs.y)
     return shoulders > 0.01 ? Math.hypot(lw.x - rw.x, lw.y - rw.y) / shoulders : null
   }
-  const left = measureSide(landmarks, 'left', metric, aspect)
-  const right = measureSide(landmarks, 'right', metric, aspect)
+  const left = measureSide(landmarks, 'left', metric, aspect, min)
+  const right = measureSide(landmarks, 'right', metric, aspect, min)
   if (side === 'both') {
     if (left != null && right != null) return (left + right) / 2
     return left ?? right
@@ -123,15 +130,15 @@ export const POSTURE_RULES = {
   noSwing: { limit: 20, recover: 14 },
 }
 
-function postureValue(landmarks, posture, aspect) {
+function postureValue(landmarks, posture, aspect, min = MIN_VISIBILITY) {
   if (posture === 'bodyLine') {
-    const pick = (side) => sidePoints(landmarks, side, ['shoulder', 'hip', 'ankle'], aspect)
+    const pick = (side) => sidePoints(landmarks, side, ['shoulder', 'hip', 'ankle'], aspect, min)
     const names = ['shoulder', 'hip', 'ankle']
     const side = sideScore(landmarks, 'left', names) >= sideScore(landmarks, 'right', names) ? 'left' : 'right'
     const points = pick(side)
     return points ? jointAngle(points.shoulder, points.hip, points.ankle) : null
   }
-  return measure(landmarks, 'torsoTilt', posture === 'noSwing' ? 'both' : 'auto', aspect)
+  return measure(landmarks, 'torsoTilt', posture === 'noSwing' ? 'both' : 'auto', aspect, min)
 }
 
 // bodyLine: ค่ามาก = ดี ; upright/noSwing: ค่าน้อย = ดี ; hysteresis ไม่ให้กะพริบตอนอยู่ตรงขอบ
@@ -164,6 +171,7 @@ export function createExerciseTracker(config) {
 function createRepTracker(config) {
   const { joints, side = 'auto', posture = null } = config
   const metric = Array.isArray(joints) ? joints[0] : joints
+  const minVis = visibilityOf(config)
   // rest = ค่าของท่าเริ่ม, target = ค่าของอีกฝั่ง ; dir = ทิศที่ค่าเปลี่ยนเมื่อลงไปหา target
   const startDown = config.startAt === 'down'
   const rest = startDown ? config.downAngle : config.upAngle
@@ -250,7 +258,7 @@ function createRepTracker(config) {
 
   return {
     update(landmarks, aspect = 1) {
-      const measured = landmarks ? measure(landmarks, metric, side, aspect) : null
+      const measured = landmarks ? measure(landmarks, metric, side, aspect, minVis) : null
       // หลุดเฟรมชั่วคราวไม่ล้างสถานะ กลับเข้ากล้องแล้วนับต่อได้
       if (measured == null) return snapshot(false)
       angle = angle == null ? measured : angle + (measured - angle) * SMOOTHING
@@ -267,7 +275,7 @@ function createRepTracker(config) {
 
       // ฟอร์มลำตัว: นับเฟรมที่ผิดไว้ตัดสินตอนจบรอบ
       if (posture) {
-        const value = postureValue(landmarks, posture, aspect)
+        const value = postureValue(landmarks, posture, aspect, minVis)
         if (value != null) badPosture = postureBad(posture, value, badPosture)
         if (badPosture) postureFrames += 1
       }
@@ -305,6 +313,7 @@ function createRepTracker(config) {
 function createAlternateTracker(config) {
   const { joints, downAngle, upAngle, alternate = true } = config
   const metric = Array.isArray(joints) ? joints[0] : joints
+  const minVis = visibilityOf(config)
   const dir = Math.sign(downAngle - upAngle) || -1
   const span = Math.abs(downAngle - upAngle)
   const progressOf = (value) => Math.min(1, Math.max(0, ((value - upAngle) * dir) / span))
@@ -339,7 +348,7 @@ function createAlternateTracker(config) {
       progress = 0
       for (const name of ['left', 'right']) {
         const state = sides[name]
-        const measured = landmarks ? measureSide(landmarks, name, metric, aspect) : null
+        const measured = landmarks ? measureSide(landmarks, name, metric, aspect, minVis) : null
         if (measured == null) continue
         tracking = true
         state.angle = state.angle == null ? measured : state.angle + (measured - state.angle) * SMOOTHING
@@ -370,6 +379,7 @@ export const HOLD_HORIZONTAL_MIN = 55
 const HOLD_MAX_GAP_MS = 500 // เฟรมห่างกันเกินนี้ (แท็บค้าง) ไม่นับเวลาช่วงนั้น
 function createHoldTracker(config, now = () => performance.now()) {
   const { posture = null } = config
+  const minVis = visibilityOf(config)
   let holdMs = 0
   let lastAt = null
   let inForm = false
@@ -394,7 +404,7 @@ function createHoldTracker(config, now = () => performance.now()) {
 
   return {
     update(landmarks, aspect = 1, at = now()) {
-      const torso = landmarks ? measure(landmarks, 'torsoTilt', 'auto', aspect) : null
+      const torso = landmarks ? measure(landmarks, 'torsoTilt', 'auto', aspect, minVis) : null
       if (torso == null) {
         inForm = false
         lastAt = null
@@ -404,7 +414,7 @@ function createHoldTracker(config, now = () => performance.now()) {
       let ok = true
       issue = null
       if (posture === 'bodyLine') {
-        const line = postureValue(landmarks, 'bodyLine', aspect)
+        const line = postureValue(landmarks, 'bodyLine', aspect, minVis)
         if (line != null) badPosture = postureBad('bodyLine', line, badPosture)
         if (torso < HOLD_HORIZONTAL_MIN) {
           ok = false
@@ -440,7 +450,8 @@ function summarize(mode, correct, incorrect, faultCounts, history) {
 // ---------- Smart Camera Framing ----------
 // ตรวจว่ากล้องเห็นตัวครบและระยะพอดีหรือไม่ (แบบหน้าจอสแกนใบหน้าของแอปธนาคาร)
 // status: 'noBody' | 'tooClose' | 'tooFar' | 'offCenter' | 'ok'
-// size = สัดส่วนด้านยาวของกรอบร่างกายเทียบกับจอ (ยืน = ความสูง, นอนราบ = ความกว้าง)
+// size = span ของกรอบร่างกาย = ด้านที่ยาวกว่าระหว่างแกน X และ Y (ยืน = ความสูง, นอนราบ = ความกว้าง)
+//        ไม่วัดแค่แกน Y จึงใช้ได้ทั้งท่ายืนและท่านอน
 export const FRAMING = {
   minVisibility: 0.65,
   edge: 0.05,
@@ -451,13 +462,33 @@ export const FRAMING = {
   idealMax: 0.85,
   center: 0.22,
 }
+// ท่านอน: span 55-90% ของเฟรมเป็นสีเขียวทันที ; อยู่ใน ok แล้วยอมให้แกว่งได้ถึง 50-93%
+export const HORIZONTAL_FRAMING = {
+  minVisibility: HORIZONTAL_MIN_VISIBILITY,
+  idealMin: 0.55,
+  idealMax: 0.9,
+  keepMin: 0.5,
+  keepMax: 0.93,
+}
 const HEAD = [LM.nose, LM.leftEye, LM.rightEye, LM.leftEar, LM.rightEar]
 const FEET = [LM.leftAnkle, LM.rightAnkle, LM.leftHeel, LM.rightHeel, LM.leftFoot, LM.rightFoot]
 const HIPS = [LM.leftHip, LM.rightHip]
 const BODY = [LM.leftShoulder, LM.rightShoulder, LM.leftHip, LM.rightHip]
+const SIDE_FEET = {
+  left: [LM.leftAnkle, LM.leftHeel, LM.leftFoot],
+  right: [LM.rightAnkle, LM.rightHeel, LM.rightFoot],
+}
 
-export function assessFraming(landmarks, { framing = 'full', wasOk = false } = {}) {
+const boxOf = (points) => {
+  const xs = points.map((point) => point.x)
+  const ys = points.map((point) => point.y)
+  return { left: Math.min(...xs), right: Math.max(...xs), top: Math.min(...ys), bottom: Math.max(...ys) }
+}
+const spanOf = (box) => Math.max(box.bottom - box.top, box.right - box.left)
+
+export function assessFraming(landmarks, { framing = 'full', orientation = 'vertical', wasOk = false } = {}) {
   if (!landmarks?.length) return { status: 'noBody', size: 0, box: null }
+  if (orientation === 'horizontal') return assessHorizontal(landmarks, wasOk)
   const seen = (index) => (landmarks[index]?.visibility ?? 0) >= FRAMING.minVisibility
   const bodySeen = BODY.filter(seen)
   if (bodySeen.length < 2) return { status: 'noBody', size: 0, box: null }
@@ -465,11 +496,8 @@ export function assessFraming(landmarks, { framing = 'full', wasOk = false } = {
   const ends = framing === 'upper' ? HIPS : FEET
   const headSeen = HEAD.filter(seen)
   const endSeen = ends.filter(seen)
-  const points = [...headSeen, ...bodySeen, ...endSeen].map((index) => landmarks[index])
-  const xs = points.map((point) => point.x)
-  const ys = points.map((point) => point.y)
-  const box = { left: Math.min(...xs), right: Math.max(...xs), top: Math.min(...ys), bottom: Math.max(...ys) }
-  const size = Math.max(box.bottom - box.top, box.right - box.left)
+  const box = boxOf([...headSeen, ...bodySeen, ...endSeen].map((index) => landmarks[index]))
+  const size = spanOf(box)
   const result = (status) => ({ status, size, box })
 
   // หัวหรือเท้าหลุดขอบ / มองไม่เห็น / ตัวใหญ่เกินจอ = ใกล้เกินไป
@@ -489,14 +517,43 @@ export function assessFraming(landmarks, { framing = 'full', wasOk = false } = {
   return result('ok')
 }
 
+// ท่านอนราบ (กล้องวางต่ำด้านข้าง): ใช้ข้างที่กล้องเห็นชัดที่สุด (ไหล่-สะโพก-ข้อเท้า) + ศีรษะ
+// ต้องไม่ตกขอบซ้าย/ขวา/ล่าง (ขอบบนไม่สำคัญเพราะตัวอยู่ครึ่งล่างของภาพ) และ span 55-90% ของเฟรม
+function assessHorizontal(landmarks, wasOk) {
+  const rule = HORIZONTAL_FRAMING
+  const seen = (index) => (landmarks[index]?.visibility ?? 0) >= rule.minVisibility
+  const score = (side) => ['shoulder', 'hip', 'knee', 'ankle'].reduce((sum, name) => sum + (landmarks[SIDE[side][name]]?.visibility ?? 0), 0)
+  const side = score('left') >= score('right') ? 'left' : 'right'
+  const torso = [SIDE[side].shoulder, SIDE[side].hip]
+  if (!torso.every(seen)) return { status: 'noBody', size: 0, box: null }
+
+  const headSeen = HEAD.filter(seen)
+  const feetSeen = SIDE_FEET[side].filter(seen)
+  const box = boxOf([...headSeen, ...torso, ...feetSeen].map((index) => landmarks[index]))
+  const size = spanOf(box)
+  const result = (status) => ({ status, size, box })
+
+  const cut =
+    !headSeen.length ||
+    !feetSeen.length ||
+    box.left < FRAMING.edge / 2 ||
+    box.right > 1 - FRAMING.edge / 2 ||
+    box.bottom > 1 - FRAMING.edge / 2
+  const max = wasOk ? rule.keepMax : rule.idealMax
+  const min = wasOk ? rule.keepMin : rule.idealMin
+  if (cut || size > max) return result('tooClose')
+  if (size < min) return result('tooFar')
+  return result('ok')
+}
+
 // ตัวกรองสถานะกรอบ: ต้องได้ผลเดิมติดกัน `frames` เฟรมถึงเปลี่ยน (landmark กระตุกเฟรมเดียวไม่หยุดนับ)
-export function createFramingGuard({ framing = 'full', frames = 6 } = {}) {
+export function createFramingGuard({ framing = 'full', orientation = 'vertical', frames = 6 } = {}) {
   let status = 'noBody'
   let candidate = null
   let streak = 0
   return {
     update(landmarks) {
-      const next = assessFraming(landmarks, { framing, wasOk: status === 'ok' }).status
+      const next = assessFraming(landmarks, { framing, orientation, wasOk: status === 'ok' }).status
       if (next === status) {
         candidate = null
         streak = 0
@@ -520,7 +577,15 @@ export function createFramingGuard({ framing = 'full', frames = 6 } = {}) {
 }
 
 // ---------- Presets ต่อกลุ่มท่า (ใช้สร้าง trackingConfig ใน exerciseCatalog.js) ----------
-const preset = (base) => (overrides = {}) => ({ startAt: 'up', side: 'auto', posture: null, framing: 'full', ...base, ...overrides })
+const preset = (base) => (overrides = {}) => ({
+  startAt: 'up',
+  side: 'auto',
+  posture: null,
+  framing: 'full',
+  orientation: 'vertical',
+  ...base,
+  ...overrides,
+})
 
 export const TRACKING_PRESETS = {
   // ดัน: ศอกพับ < 90° แล้วดันขึ้นจนเกือบตึง > 160°
