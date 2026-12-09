@@ -45,64 +45,27 @@ export const LEVELS = ['beginner', 'intermediate', 'advanced']
 
 const a = (primary, secondary, level, equipment) => ({ primary, secondary, level, equipment })
 
+// Essential 15 ; primary = มัดที่ไฮไลต์ส้มเต็ม (เป้าหมาย) / secondary = ไฮไลต์จาง
 const ANATOMY = {
   // ---- เวทเทรนนิ่ง ----
   'Squat': a(['quads', 'glutes'], [], 'intermediate', true),
+  'Lunge': a(['quads', 'glutes'], ['hamstrings', 'calves'], 'beginner', false),
+  'Glute Bridge': a(['glutes'], ['hamstrings'], 'beginner', false),
   'Bench Press': a(['chest'], ['shoulders', 'triceps'], 'intermediate', true),
-  'Deadlift': a(['back', 'glutes', 'hamstrings'], [], 'intermediate', true),
   'Overhead Press': a(['shoulders', 'triceps'], [], 'intermediate', true),
   'Barbell Row': a(['back'], ['glutes', 'hamstrings'], 'intermediate', true),
-  'Romanian Deadlift': a(['hamstrings', 'glutes'], ['back'], 'intermediate', true),
-  'Leg Press': a(['quads', 'glutes'], [], 'beginner', true),
-  'Lat Pulldown': a(['back'], ['biceps'], 'beginner', true),
-  'Incline Bench Press': a(['chest'], ['shoulders', 'triceps'], 'intermediate', true),
-  'Dumbbell Bench Press': a(['chest'], ['shoulders', 'triceps'], 'beginner', true),
-  'Hip Thrust': a(['glutes'], ['hamstrings'], 'beginner', true),
-  'Lunge': a(['quads', 'glutes'], ['hamstrings', 'calves'], 'beginner', false),
   'Bicep Curl': a(['biceps'], ['forearms'], 'beginner', true),
-  'Tricep Pushdown': a(['triceps'], [], 'beginner', true),
-  'Lateral Raise': a(['shoulders'], [], 'beginner', true),
-  'Leg Extension': a(['quads'], [], 'beginner', true),
-  'Leg Curl': a(['hamstrings'], ['calves'], 'beginner', true),
-  'Cable Fly': a(['chest'], ['shoulders'], 'beginner', true),
-  'Clean and Jerk': a(['quads', 'glutes', 'shoulders'], ['back', 'triceps'], 'advanced', true),
-  'Kettlebell Swing': a(['glutes', 'hamstrings'], ['back'], 'intermediate', true),
+  'Deadlift': a(['back', 'glutes', 'hamstrings'], [], 'intermediate', true),
 
   // ---- คาร์ดิโอ ----
-  'Running': a(['quads', 'calves'], ['hamstrings', 'glutes', 'abs'], 'beginner', false),
-  'Treadmill Running': a(['quads', 'calves'], ['hamstrings', 'glutes', 'abs'], 'beginner', true),
-  'Walking': a(['quads', 'calves'], ['glutes'], 'beginner', false),
-  'Hiking': a(['quads', 'glutes'], ['calves', 'hamstrings'], 'beginner', false),
-  'Cycling': a(['quads'], ['hamstrings', 'calves', 'glutes'], 'beginner', true),
-  'Stationary Bike': a(['quads'], ['hamstrings', 'calves', 'glutes'], 'beginner', true),
-  'Swimming': a(['back', 'shoulders'], ['chest', 'triceps', 'abs'], 'intermediate', false),
-  'Rowing Machine': a(['back', 'quads'], ['biceps', 'hamstrings', 'abs'], 'beginner', true),
-  'Elliptical': a(['quads', 'glutes'], ['hamstrings', 'shoulders'], 'beginner', true),
-  'Stair Climber': a(['quads', 'glutes'], ['calves'], 'beginner', true),
-  'Jump Rope': a(['calves'], ['quads', 'shoulders'], 'beginner', true),
-  'HIIT': a(['fullbody'], [], 'intermediate', false),
-  'Boxing': a(['shoulders', 'abs'], ['chest', 'back', 'calves'], 'intermediate', false),
-  'Badminton': a(['quads', 'shoulders'], ['calves', 'forearms'], 'beginner', true),
-  'Football': a(['quads', 'hamstrings'], ['calves', 'glutes', 'abs'], 'beginner', true),
-  'Basketball': a(['quads', 'calves'], ['shoulders', 'abs'], 'beginner', true),
-  'Dancing': a(['fullbody'], [], 'beginner', false),
-  'Yoga': a(['abs'], ['back', 'hamstrings', 'shoulders'], 'beginner', false),
+  'Jumping Jacks': a(['shoulders', 'calves'], ['glutes', 'quads'], 'beginner', false),
+  'High Knees': a(['quads', 'calves'], ['abs', 'glutes'], 'beginner', false),
 
-  // ---- สตรีทเวิร์กเอาต์ ----
+  // ---- สตรีทเวิร์กเอาต์ / แกนกลาง ----
   'Push Up': a(['chest'], ['triceps', 'shoulders', 'abs'], 'beginner', false),
   'Pull Up': a(['back'], ['biceps'], 'intermediate', true),
-  'Chin Up': a(['back', 'biceps'], [], 'intermediate', true),
-  'Dips': a(['triceps', 'chest'], ['shoulders'], 'intermediate', true),
-  'Muscle Up': a(['back', 'chest'], ['triceps', 'biceps', 'shoulders'], 'advanced', true),
-  'Inverted Row': a(['back'], ['biceps'], 'beginner', true),
-  'Handstand Push Up': a(['shoulders', 'triceps'], [], 'advanced', false),
-  'Pistol Squat': a(['quads', 'glutes'], ['hamstrings', 'abs'], 'advanced', false),
-  'Bodyweight Squat': a(['quads', 'glutes'], ['hamstrings'], 'beginner', false),
-  'Jump Squat': a(['quads', 'glutes'], ['calves'], 'intermediate', false),
-  'Burpee': a(['fullbody'], [], 'intermediate', false),
-  'Mountain Climber': a(['abs'], ['shoulders', 'quads'], 'beginner', false),
-  'Hanging Leg Raise': a(['abs'], [], 'intermediate', true),
   'Plank': a(['abs'], ['shoulders', 'glutes'], 'beginner', false),
+  'Sit Up': a(['abs'], [], 'beginner', false),
   'Crunch': a(['abs'], [], 'beginner', false),
 }
 

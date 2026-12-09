@@ -382,6 +382,22 @@ export const MOTIONS = {
       { hip: [0.1, 0.0], ft: [0.13, A, 0.5], toe: 4, kneeP: [0.15, 1, 0.3], pelvis: -92, spine: -76, chest: -52, head: -40, grip: [[-0.13, 0.215, 0.13], [-0.13, 0.17, 0.16]], palm: [0, 0, -1], gripAxis: [0, 1, 0], pron: 120, curl: 0.15, pole: [0.6, -0.5, 0.6] },
     ],
   },
+  // Sit up: นอนหงายชันเข่า เท้าราบ แขนไขว้อก ลุกนั่งเต็มจนอกเข้าหาเข่า (ก้น/สะโพกแนบพื้นตลอด) แล้วม้วนตัวลงช้า ๆ
+  'sit-up': {
+    dur: 2.8, anchor: 'contact', contact: [{ set: 'torso', n: [0, 1, 0], d: 0 }], gripSpace: 'chest', axisSpace: 'chest', cam: { el: 16 },
+    keys: [
+      { hip: [0.1, 0.0], ft: [0.13, A, 0.48], toe: 4, kneeP: [0.15, 1, 0.3], pelvis: -90, spine: -90, chest: -89, head: -84, grip: [[-0.13, 0.215, 0.13], [-0.13, 0.17, 0.16]], palm: [0, 0, -1], gripAxis: [0, 1, 0], pron: 120, curl: 0.15, pole: [0.6, -0.5, 0.6] },
+      { hip: [0.1, 0.0], ft: [0.13, A, 0.48], toe: 4, kneeP: [0.15, 1, 0.3], pelvis: -48, spine: -18, chest: 2, head: 12, grip: [[-0.13, 0.215, 0.13], [-0.13, 0.17, 0.16]], palm: [0, 0, -1], gripAxis: [0, 1, 0], pron: 120, curl: 0.15, pole: [0.6, -0.5, 0.6] },
+    ],
+  },
+  // Glute bridge: นอนหงายชันเข่า เท้าราบกว้างระดับสะโพก แขนวางราบข้างลำตัว ; บีบก้นยกสะโพกจนไหล่-สะโพก-เข่าเป็นเส้นตรง (สะบักแนบพื้น)
+  'glute-bridge': {
+    dur: 2.6, anchor: 'contact', contact: [{ set: 'torso', n: [0, 1, 0], d: 0 }], gripAxis: [0, 0, 1], cam: { el: 14 },
+    keys: [
+      { hip: [0.1, 0.0], ft: [0.14, A, 0.42], toe: 4, kneeP: [0.15, 1, 0.3], pelvis: -90, spine: -90, chest: -89, head: -86, grip: [0.24, 0.02, -0.12], palm: [0, -1, 0], pron: 175, curl: 0, pole: [0.5, -0.2, -1] },
+      { hip: [0.34, 0.05], ft: [0.14, A, 0.42], toe: 4, kneeP: [0.15, 1, 0.3], pelvis: -132, spine: -128, chest: -114, head: -93, grip: [0.24, 0.02, -0.12], palm: [0, -1, 0], pron: 175, curl: 0, pole: [0.5, -0.2, -1] },
+    ],
+  },
   'mountain-climber': {
     dur: 1.4, pulse: 'cyclic', cam: { el: 16 },
     fn: (p) => {
@@ -437,6 +453,26 @@ export const MOTIONS = {
     fn: (p) => {
       const k = 0.5 - 0.5 * cos(TAU * p)
       return { uarmA: 12 + 150 * k, elbowR: -10, thighA: 3 + 16 * k, lift: 0.07 * abs(sin(TAU * p)), foot: 18 * abs(sin(TAU * p)), pron: 85 + 60 * k, curl: 0.3 }
+    },
+  },
+  // High knees: วิ่งอยู่กับที่ ยกเข่าสลับซ้าย-ขวาจนต้นขาขนานพื้น (ระดับเอว) ลงด้วยปลายเท้า ลำตัวตั้งตรง แขนแกว่งสลับขา
+  'high-knees': {
+    dur: 1.0, anchor: 'ground', pulse: 'cyclic', cam: { el: 10 },
+    fn: (p) => {
+      const ph = TAU * p
+      // k = 0..1 ความสูงของเข่าแต่ละข้าง (ขึ้นสลับกันครึ่งรอบ)
+      const kL = Math.max(0, sin(ph)) ** 0.8
+      const kR = Math.max(0, -sin(ph)) ** 0.8
+      const thigh = (k) => -6 - 86 * k
+      const shin = (k) => thigh(k) + 4 + 92 * k
+      const aL = -58 * kR + 32 * kL
+      const aR = -58 * kL + 32 * kR
+      return {
+        pelvis: 2, spine: 1, chest: 0, head: 0,
+        thigh: [thigh(kL), thigh(kR)], shin: [shin(kL), shin(kR)], foot: [10 + 30 * kL, 10 + 30 * kR],
+        uarm: [aL, aR], farm: [aL - 88, aR - 88], uarmA: 10, pron: 70, curl: 0.8,
+        lift: 0.05 * abs(sin(ph)), chestTwist: 5 * sin(ph), pelvisYaw: -3 * sin(ph),
+      }
     },
   },
   'jump-rope': {

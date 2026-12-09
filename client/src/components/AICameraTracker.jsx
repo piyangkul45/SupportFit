@@ -16,7 +16,7 @@ import { loadPose } from '../utils/poseLoader'
 import { createVoiceCoach } from '../utils/speech'
 import Spinner, { ButtonLabel } from './Spinner'
 
-const DEFAULT_EXERCISE = 'Bodyweight Squat'
+const DEFAULT_EXERCISE = 'Squat'
 const TRACKABLE = EXERCISES.filter((exercise) => exercise.trackingConfig)
 const SKELETON_COLORS = { ok: '#34d399', warn: '#fbbf24', bad: '#ef4444', framing: '#f59e0b' }
 // คู่ landmark ของลำตัว แขน และขา (ไม่วาดใบหน้า)
@@ -411,7 +411,7 @@ export default function AICameraTracker({ bodyWeightKg, onSave, onClose, initial
     // มุม/ความลึกเปลี่ยนทุกเฟรม เขียนลง DOM ตรง ๆ ไม่ให้ React render ใหม่ 30 ครั้งต่อวินาที
     if (angleRef.current) {
       const value = next.tracking && next.angle != null ? next.angle : null
-      const isRatio = jointLabelKey(configRef.current) === 'wristSpread'
+      const isRatio = ['wristSpread', 'kneeLift'].includes(jointLabelKey(configRef.current))
       angleRef.current.textContent = value == null ? '--' : isRatio ? `${value.toFixed(1)}×` : `${Math.round(value)}°`
     }
     if (progressRef.current) {

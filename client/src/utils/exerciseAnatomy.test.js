@@ -29,10 +29,10 @@ test('Quick Filter ดูจากกล้ามเนื้อหลักเ�
   assert.ok(matchesBodyPart('Plank', null))
 })
 
-test('ทุกส่วนร่างกายมีท่าสำหรับมือใหม่ และเรียงมือใหม่ก่อน', () => {
+test('ทุกส่วนร่างกายมีท่าใน Essential 15 และเรียงมือใหม่ก่อน', () => {
   for (const part of BODY_PART_KEYS) {
+    assert.ok(exercisesForBodyPart(part).length > 0, part)
     const beginner = exercisesForBodyPart(part, { level: 'beginner' })
-    assert.ok(beginner.length > 0, part)
     assert.ok(beginner.every((exercise) => getAnatomy(exercise.name).level === 'beginner'))
     const all = exercisesForBodyPart(part).map((exercise) => LEVELS.indexOf(getAnatomy(exercise.name).level))
     assert.deepEqual(all, [...all].sort((a, b) => a - b), part)
@@ -41,7 +41,9 @@ test('ทุกส่วนร่างกายมีท่าสำหรั�
 
 test('หาท่าจากข้อความคำตอบของ AI Coach', () => {
   assert.equal(findExerciseInText('**Push Up** - 3 เซต × 10 ครั้ง')?.name, 'Push Up')
-  assert.equal(findExerciseInText('**Bodyweight Squat** 3x15 แล้วต่อด้วย Plank')?.name, 'Bodyweight Squat')
+  assert.equal(findExerciseInText('**Bodyweight Squat** 3x15 แล้วต่อด้วย Plank')?.name, 'Squat')
+  assert.equal(findExerciseInText('**Glute Bridge** 3x15')?.name, 'Glute Bridge')
+  assert.equal(findExerciseInText('**Jumping Jacks** 30 วินาที')?.name, 'Jumping Jacks')
   assert.equal(findExerciseInText('**Push-ups** 3 sets')?.name, 'Push Up')
   assert.equal(findExerciseInText('**วิดพื้น** 3 เซต')?.name, 'Push Up')
   assert.equal(findExerciseInText('ทำ Plank ค้างไว้ 30 วินาที')?.name, 'Plank')

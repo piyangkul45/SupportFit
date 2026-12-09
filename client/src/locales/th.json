@@ -814,7 +814,8 @@
       "hip": "สะโพก",
       "shoulder": "ไหล่",
       "torsoTilt": "ลำตัว",
-      "wristSpread": "ระยะมือ"
+      "wristSpread": "ระยะมือ",
+      "kneeLift": "ความสูงเข่า"
     },
     "cameraAngle": {
       "side": "📐 หันข้างให้กล้อง 45–90 องศา",

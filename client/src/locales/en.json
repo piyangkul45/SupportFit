@@ -824,7 +824,8 @@
       "hip": "Hip",
       "shoulder": "Shoulder",
       "torsoTilt": "Torso",
-      "wristSpread": "Hand gap"
+      "wristSpread": "Hand gap",
+      "kneeLift": "Knee height"
     },
     "cameraAngle": {
       "side": "📐 Turn sideways to the camera (45–90°)",

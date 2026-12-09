@@ -19,8 +19,8 @@ test('every catalog exercise has a beginner guide pattern', () => {
   for (const exercise of EXERCISES) assert.notEqual(getGuidePattern(exercise.name), 'general', exercise.name)
 })
 
-test('global media standard: all 53 catalog exercises have a 3D mannequin animation', () => {
-  assert.equal(EXERCISES.length, 53)
+test('global media standard: all 15 essential exercises have a 3D mannequin animation', () => {
+  assert.equal(EXERCISES.length, 15)
   for (const exercise of EXERCISES) {
     const media = getExerciseMedia(exercise.name)
     assert.ok(media, `${exercise.name} has no 3D animation`)
@@ -77,9 +77,12 @@ test('smart 3D movement fallback: every guide pattern maps to a real motion', ()
   for (const pattern of new Set(Object.values(GUIDE_PATTERNS))) {
     assert.ok(MOTIONS[PATTERN_MOTIONS[pattern]], `pattern ${pattern} has no fallback motion`)
   }
-  // ท่าเฉพาะทางใช้แอนิเมชันของรูปแบบการเคลื่อนไหวหลัก
-  assert.equal(motionFor('HIIT'), 'jumping-jack')
-  assert.equal(motionFor('Pistol Squat'), 'pistol-squat')
+  // ทุกท่าใน Essential 15 มีแอนิเมชันตรงท่า ; ท่าที่เลิกแสดงแล้วไม่มีสื่อ
+  for (const exercise of EXERCISES) assert.equal(motionFor(exercise.name), MANNEQUIN_MOTIONS[exercise.name], exercise.name)
+  assert.equal(motionFor('Glute Bridge'), 'glute-bridge')
+  assert.equal(motionFor('Sit Up'), 'sit-up')
+  assert.equal(motionFor('High Knees'), 'high-knees')
+  assert.equal(motionFor('HIIT'), null)
 })
 
 test('slugs and lookups', () => {
@@ -87,7 +90,8 @@ test('slugs and lookups', () => {
   assert.equal(mediaSlug('Push Up'), 'push-up')
   assert.equal(getExerciseMedia('  squat ').motion, 'barbell-squat')
   assert.equal(getExerciseMedia('Plank').motion, 'plank')
-  assert.equal(getExerciseMedia('Swimming').motion, 'swim')
+  assert.equal(getExerciseMedia('Jumping Jacks').motion, 'jumping-jack')
+  assert.equal(getExerciseMedia('Swimming'), null)
   assert.equal(getExerciseMedia('My Custom Move'), null)
   assert.equal(getGuidePattern('My Custom Move'), 'general')
 })

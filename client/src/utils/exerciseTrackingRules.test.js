@@ -73,8 +73,8 @@ test('jointAngle and torsoLean measure degrees', () => {
   assert.equal(Math.round(jointAngle(a, b, c)), 70)
 })
 
-test('all 53 exercises have a valid trackingConfig', () => {
-  assert.equal(EXERCISES.length, 53)
+test('all 15 essential exercises have a valid trackingConfig', () => {
+  assert.equal(EXERCISES.length, 15)
   for (const { name, trackingConfig: config } of EXERCISES) {
     assert.ok(config, `${name} has trackingConfig`)
     assert.ok(['rep', 'hold', 'alternate'].includes(config.type), `${name} type`)
@@ -89,13 +89,13 @@ test('all 53 exercises have a valid trackingConfig', () => {
     assert.equal(createExerciseTracker(config).update(null).tracking, false)
   }
   assert.equal(configOf('Plank').type, 'hold')
-  assert.equal(configOf('Mountain Climber').type, 'alternate')
+  assert.equal(configOf('High Knees').type, 'alternate')
   assert.equal(configOf('Push Up').group, 'push')
   assert.equal(configOf('Overhead Press').cameraAngle, 'front')
 })
 
 test('squat: a deep, upright rep counts as correct only after standing back up', () => {
-  const tracker = createExerciseTracker(configOf('Bodyweight Squat'))
+  const tracker = createExerciseTracker(configOf('Squat'))
   const down = play(tracker, (knee) => squatPose({ knee }), [175, 85])
   assert.equal(down.phase, 'up') // ลงสุดแล้ว กำลังกลับ
   assert.equal(down.totalReps, 0)
@@ -108,7 +108,7 @@ test('squat: a deep, upright rep counts as correct only after standing back up',
 })
 
 test('squat: a shallow rep is counted as incorrect with a live "go lower" cue', () => {
-  const tracker = createExerciseTracker(configOf('Bodyweight Squat'))
+  const tracker = createExerciseTracker(configOf('Squat'))
   const turning = play(tracker, (knee) => squatPose({ knee }), [175, 115, 150])
   assert.equal(turning.issue, 'range')
   assert.equal(turning.currentRepStatus, REP_STATUS.TOO_SHALLOW)
@@ -121,12 +121,12 @@ test('squat: a shallow rep is counted as incorrect with a live "go lower" cue', 
 })
 
 test('squat: small wobbles while standing do not count', () => {
-  const tracker = createExerciseTracker(configOf('Bodyweight Squat'))
+  const tracker = createExerciseTracker(configOf('Squat'))
   assert.equal(play(tracker, (knee) => squatPose({ knee }), [175, 155, 175, 150, 175]).totalReps, 0)
 })
 
 test('squat: leaning the torso too far is a posture fault', () => {
-  const tracker = createExerciseTracker(configOf('Bodyweight Squat'))
+  const tracker = createExerciseTracker(configOf('Squat'))
   const state = play(tracker, (knee) => squatPose({ knee, lean: 70 }), [175, 85, 175])
   assert.equal(state.totalReps, 1)
   assert.equal(state.incorrectReps, 1)
@@ -165,19 +165,23 @@ test('startAt down: deadlift from the floor counts each lockout and return', () 
   assert.equal(play(tracker, hipPose, [172, 95, 172, 95]).correctReps, 2)
 })
 
-test('alternate: mountain climber counts left/right knee drives, not the same side twice', () => {
-  const tracker = createExerciseTracker(configOf('Mountain Climber'))
-  const legs = (left, right) => {
-    const [ls, lh, lk] = triple({ x: 0.5, y: 0.5 }, left, 0.25)
-    const [rs, rh, rk] = triple({ x: 0.5, y: 0.5 }, right, 0.25)
-    return place(blank(), { 11: ls, 23: lh, 25: lk, 12: rs, 24: rh, 26: rk })
-  }
+test('alternate: high knees counts left/right knees reaching waist height (front camera), not the same side twice', () => {
+  const tracker = createExerciseTracker(configOf('High Knees'))
+  // กล้องหน้า: เข่า (y) ต่ำกว่าสะโพก 0.26 = ยืน (0.87 ของลำตัว) ; 0.03 = เข่าถึงระดับเอว
+  const legs = (left, right) =>
+    place(blank(), {
+      11: { x: 0.45, y: 0.3 }, 12: { x: 0.55, y: 0.3 }, 23: { x: 0.46, y: 0.6 }, 24: { x: 0.54, y: 0.6 },
+      25: { x: 0.46, y: 0.6 + left }, 26: { x: 0.54, y: 0.6 + right },
+    })
   const drive = (side) => {
-    for (let frame = 0; frame < 8; frame++) tracker.update(legs(170, 170))
+    for (let frame = 0; frame < 8; frame++) tracker.update(legs(0.26, 0.26))
     let state
-    for (let frame = 0; frame < 8; frame++) state = tracker.update(side === 'left' ? legs(90, 170) : legs(170, 90))
+    for (let frame = 0; frame < 8; frame++) state = tracker.update(side === 'left' ? legs(0.03, 0.26) : legs(0.26, 0.03))
     return state
   }
+  // ยกเข่าแค่ครึ่งทาง (ต่ำกว่าเอว) ไม่นับ
+  for (let frame = 0; frame < 8; frame++) tracker.update(legs(0.26, 0.26))
+  for (let frame = 0; frame < 8; frame++) assert.equal(tracker.update(legs(0.135, 0.26)).totalReps, 0)
   drive('left')
   drive('right')
   assert.equal(drive('left').totalReps, 3)
@@ -306,19 +310,21 @@ test('torso framing: non-standing exercises need only head, torso and the workin
 })
 
 test('every non-standing exercise uses torso framing (no fallback to standing rules)', () => {
-  const nonStanding = [
-    'Push Up', 'Plank', 'Bench Press', 'Incline Bench Press', 'Dumbbell Bench Press', 'Crunch', 'Hanging Leg Raise', 'Hip Thrust',
-    'Mountain Climber', 'Dips', 'Rowing Machine', 'Lat Pulldown', 'Leg Press', 'Leg Extension', 'Leg Curl', 'Inverted Row',
-    'Pull Up', 'Chin Up', 'Muscle Up', 'Handstand Push Up', 'Cycling', 'Stationary Bike', 'Burpee', 'Yoga',
-  ]
-  for (const name of nonStanding) assert.equal(configOf(name).framing, 'torso', name)
-  for (const name of ['Push Up', 'Plank', 'Mountain Climber', 'Hip Thrust', 'Crunch', 'Bench Press']) {
+  // ท่าพื้น/ท่านอน (horizontal) 6 ท่า ; ท่ายืน (vertical) 9 ท่า ; Pull Up ห้อยตัว = vertical แต่ไม่บังคับเห็นเท้า
+  const horizontal = ['Glute Bridge', 'Push Up', 'Bench Press', 'Plank', 'Sit Up', 'Crunch']
+  const vertical = ['Squat', 'Lunge', 'Overhead Press', 'Barbell Row', 'Bicep Curl', 'Deadlift', 'Jumping Jacks', 'High Knees', 'Pull Up']
+  assert.equal(horizontal.length + vertical.length, EXERCISES.length)
+  for (const name of horizontal) {
     assert.equal(configOf(name).orientation, 'horizontal', name)
+    assert.equal(configOf(name).framing, 'torso', name)
   }
-  assert.equal(configOf('Bodyweight Squat').framing, 'full')
+  for (const name of vertical) assert.notEqual(configOf(name).orientation, 'horizontal', name)
+  assert.equal(configOf('Pull Up').framing, 'torso')
+  for (const name of vertical.filter((name) => name !== 'Pull Up')) assert.equal(configOf(name).framing, 'full', name)
+  assert.equal(configOf('Squat').framing, 'full')
   assert.deepEqual([configOf('Push Up').downAngle, configOf('Push Up').upAngle], [110, 150])
-  assert.deepEqual([configOf('Crunch').downAngle, configOf('Crunch').upAngle], [105, 145])
-  assert.deepEqual([configOf('Hanging Leg Raise').downAngle, configOf('Hanging Leg Raise').upAngle], [105, 145])
+  assert.deepEqual([configOf('Crunch').downAngle, configOf('Crunch').upAngle], [72, 82])
+  assert.deepEqual([configOf('Sit Up').downAngle, configOf('Sit Up').upAngle], [35, 75])
 })
 
 test('non-standing: push up counts from the camera-side arm at visibility 0.36 with the far arm hidden', () => {
@@ -357,4 +363,39 @@ test('plank: timer starts as soon as shoulder, hip and knee line up', () => {
   assert.equal(state.inForm, true)
   assert.equal(Math.round(state.holdMs), 100)
   assert.equal(tracker.update(plank(0.75), 1, (at += 100)).issue, 'posture')
+})
+
+// ท่านอนหงาย (กล้องระดับพื้นด้านข้าง): แนวไหล่-สะโพกเทียบแนวดิ่ง 90° = นอนราบ ; เข่าชันอยู่เหนือสะโพก
+function lyingPose(tilt) {
+  const hip = { x: 0.55, y: 0.7 }
+  const radians = (tilt * Math.PI) / 180
+  const shoulder = { x: hip.x - 0.3 * Math.sin(radians), y: hip.y - 0.3 * Math.cos(radians) }
+  return place(blank(), { 0: { x: shoulder.x - 0.08, y: shoulder.y - 0.02 }, 11: shoulder, 23: hip, 25: { x: 0.72, y: 0.55 }, 27: { x: 0.8, y: 0.7 } })
+}
+
+test('crunch: lifting the shoulder blades counts; lying flat with bent knees is the start position', () => {
+  const tracker = createExerciseTracker(configOf('Crunch'))
+  assert.equal(play(tracker, lyingPose, [90, 62, 90]).correctReps, 1)
+  assert.equal(play(tracker, lyingPose, [90, 62, 90, 62, 90]).correctReps, 3)
+  // ขยับหัวเล็กน้อยไม่นับ
+  assert.equal(play(tracker, lyingPose, [90, 86, 90]).totalReps, 3)
+})
+
+test('sit up: a full sit-up counts, a crunch-height lift is too shallow', () => {
+  const tracker = createExerciseTracker(configOf('Sit Up'))
+  assert.equal(play(tracker, lyingPose, [90, 20, 90]).correctReps, 1)
+  const shallow = play(tracker, lyingPose, [90, 50, 90])
+  assert.equal(shallow.correctReps, 1)
+  assert.equal(shallow.incorrectReps, 1)
+})
+
+test('glute bridge: hips from the floor (~130°) to a straight shoulder-hip-knee line', () => {
+  const tracker = createExerciseTracker(configOf('Glute Bridge'))
+  assert.equal(play(tracker, hipPose, [130, 172, 130]).correctReps, 1)
+  assert.equal(play(tracker, hipPose, [130, 172, 130, 172, 130]).correctReps, 3)
+})
+
+test('lunge: split-stance knee from ~160° down to 90° counts', () => {
+  const tracker = createExerciseTracker(configOf('Lunge'))
+  assert.equal(play(tracker, (knee) => squatPose({ knee }), [162, 90, 162]).correctReps, 1)
 })

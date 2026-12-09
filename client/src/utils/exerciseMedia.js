@@ -19,95 +19,41 @@ export const mediaSlug = (name) => name.toLowerCase().replace(/[^a-z0-9]+/g, '-'
 export const MANNEQUIN_MOTIONS = {
   // ---- เวทเทรนนิ่ง ----
   'Squat': 'barbell-squat',
+  'Lunge': 'lunge',
+  'Glute Bridge': 'glute-bridge',
   'Bench Press': 'bench-press',
-  'Deadlift': 'deadlift',
   'Overhead Press': 'overhead-press',
   'Barbell Row': 'barbell-row',
-  'Romanian Deadlift': 'rdl',
-  'Leg Press': 'leg-press',
-  'Lat Pulldown': 'lat-pulldown',
-  'Incline Bench Press': 'incline-bench',
-  'Dumbbell Bench Press': 'dumbbell-bench',
-  'Hip Thrust': 'hip-thrust',
-  'Lunge': 'lunge',
   'Bicep Curl': 'bicep-curl',
-  'Tricep Pushdown': 'tricep-pushdown',
-  'Lateral Raise': 'lateral-raise',
-  'Leg Extension': 'leg-extension',
-  'Leg Curl': 'leg-curl',
-  'Cable Fly': 'cable-fly',
-  'Clean and Jerk': 'clean-jerk', // ดึงจากพื้น -> รับบาร์ที่ไหล่ -> ดันขึ้นแบบแยกขา (ย่อขั้นตอน)
-  'Kettlebell Swing': 'kettlebell-swing',
+  'Deadlift': 'deadlift',
 
   // ---- คาร์ดิโอ ----
-  'Running': 'run',
-  'Treadmill Running': 'treadmill-run',
-  'Walking': 'walk',
-  'Hiking': 'hike',
-  'Cycling': 'cycling',
-  'Stationary Bike': 'stationary-bike',
-  'Swimming': 'swim',
-  'Rowing Machine': 'rowing',
-  'Elliptical': 'elliptical',
-  'Stair Climber': 'stair-climber',
-  'Jump Rope': 'jump-rope',
-  'HIIT': 'jumping-jack', // HIIT เป็นรูปแบบการฝึก ไม่ใช่ท่าเดียว -> ใช้ท่ากระโดดตบ (Jumping Jack) เป็นตัวแทน
+  'Jumping Jacks': 'jumping-jack',
+  'High Knees': 'high-knees',
 
-  // ---- กีฬา ----
-  'Boxing': 'boxing',
-  'Badminton': 'badminton',
-  'Football': 'football',
-  'Basketball': 'basketball',
-  'Dancing': 'dance',
-  'Yoga': 'yoga-flow', // ท่าไหว้พระอาทิตย์ช่วงแรก: ยืน -> ชูแขน -> ก้มพับตัว
-
-  // ---- สตรีทเวิร์กเอาต์ / บอดี้เวท ----
+  // ---- สตรีทเวิร์กเอาต์ / แกนกลาง ----
   'Push Up': 'push-up',
   'Pull Up': 'pull-up',
-  'Chin Up': 'chin-up',
-  'Dips': 'dips',
-  'Muscle Up': 'muscle-up',
-  'Inverted Row': 'inverted-row',
-  'Handstand Push Up': 'handstand-push-up',
-  'Pistol Squat': 'pistol-squat',
-  'Bodyweight Squat': 'bodyweight-squat',
-  'Jump Squat': 'jump-squat',
-  'Burpee': 'burpee',
-  'Mountain Climber': 'mountain-climber',
-  'Hanging Leg Raise': 'hanging-leg-raise',
   'Plank': 'plank',
+  'Sit Up': 'sit-up',
   'Crunch': 'crunch',
 }
 
 // ท่า -> รูปแบบการเคลื่อนไหว (คำแนะนำ 3 ข้อ: การวางเท้า / การหายใจ / ข้อควรระวัง อยู่ใน locales: exerciseLibrary.tips.<pattern>)
 export const GUIDE_PATTERNS = {
-  'Squat': 'squat', 'Leg Press': 'squat', 'Bodyweight Squat': 'squat', 'Pistol Squat': 'squat', 'Jump Squat': 'plyo',
-  'Deadlift': 'hinge', 'Romanian Deadlift': 'hinge', 'Hip Thrust': 'bridge', 'Kettlebell Swing': 'hinge',
-  'Clean and Jerk': 'olympic',
-  'Lunge': 'lunge',
-  'Bench Press': 'push', 'Incline Bench Press': 'push', 'Dumbbell Bench Press': 'push', 'Push Up': 'push', 'Cable Fly': 'push',
-  'Dips': 'dips',
-  'Overhead Press': 'overhead', 'Lateral Raise': 'overhead', 'Handstand Push Up': 'overhead',
-  'Barbell Row': 'pull', 'Lat Pulldown': 'pull', 'Inverted Row': 'pull',
-  'Pull Up': 'hang', 'Chin Up': 'hang', 'Muscle Up': 'hang', 'Hanging Leg Raise': 'hang',
-  'Bicep Curl': 'arms', 'Tricep Pushdown': 'arms',
-  'Leg Extension': 'machine', 'Leg Curl': 'machine',
-  'Plank': 'core', 'Crunch': 'core', 'Mountain Climber': 'core',
-  'Burpee': 'plyo', 'Jump Rope': 'plyo', 'HIIT': 'plyo',
-  'Running': 'cardio', 'Treadmill Running': 'cardio', 'Walking': 'cardio', 'Hiking': 'cardio',
-  'Stair Climber': 'cardio', 'Elliptical': 'cardio',
-  'Cycling': 'cycle', 'Stationary Bike': 'cycle', 'Rowing Machine': 'cycle',
-  'Swimming': 'swim', 'Yoga': 'yoga',
-  'Boxing': 'sport', 'Badminton': 'sport', 'Football': 'sport', 'Basketball': 'sport', 'Dancing': 'sport',
+  'Squat': 'squat', 'Lunge': 'lunge', 'Glute Bridge': 'bridge', 'Deadlift': 'hinge',
+  'Bench Press': 'push', 'Push Up': 'push', 'Overhead Press': 'overhead',
+  'Barbell Row': 'pull', 'Pull Up': 'hang', 'Bicep Curl': 'arms',
+  'Plank': 'core', 'Sit Up': 'core', 'Crunch': 'core',
+  'Jumping Jacks': 'plyo', 'High Knees': 'cardio',
 }
 export const GUIDE_KEYS = ['stance', 'breathing', 'caution']
 
 // Smart 3D Movement Fallback: ท่าที่ยังไม่มีแอนิเมชันเฉพาะ -> แอนิเมชันหลักของกลุ่มการเคลื่อนไหวเดียวกัน (GUIDE_PATTERNS)
 export const PATTERN_MOTIONS = {
-  squat: 'bodyweight-squat', hinge: 'deadlift', bridge: 'hip-thrust', olympic: 'clean-jerk', lunge: 'lunge',
-  push: 'push-up', dips: 'dips', overhead: 'overhead-press', pull: 'barbell-row', hang: 'pull-up',
-  arms: 'bicep-curl', machine: 'leg-extension', core: 'crunch', plyo: 'jump-squat', cardio: 'run',
-  cycle: 'stationary-bike', swim: 'swim', yoga: 'yoga-flow', sport: 'jumping-jack',
+  squat: 'bodyweight-squat', hinge: 'deadlift', bridge: 'glute-bridge', lunge: 'lunge', push: 'push-up',
+  overhead: 'overhead-press', pull: 'barbell-row', hang: 'pull-up', arms: 'bicep-curl', core: 'crunch',
+  plyo: 'jumping-jack', cardio: 'high-knees',
 }
 
 // ท่าในรายการ -> ชื่อแอนิเมชัน (ตรงท่า หรือแอนิเมชันของกลุ่ม) ; ท่าที่ไม่รู้จัก -> null

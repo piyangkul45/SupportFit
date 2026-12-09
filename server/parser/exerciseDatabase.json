@@ -611,6 +611,36 @@
     ]
   },
   {
+    "id": "jumping-jacks",
+    "name": "Jumping Jacks",
+    "bodyPart": "Cardio",
+    "equipment": "bodyweight",
+    "target": "full body",
+    "aliases": [
+      "กระโดดตบ",
+      "จัมปิ้งแจ็ค",
+      "จั๊มปิ้งแจ๊ค",
+      "jumping jack",
+      "jumping jacks",
+      "star jump"
+    ]
+  },
+  {
+    "id": "high-knees",
+    "name": "High Knees",
+    "bodyPart": "Cardio",
+    "equipment": "bodyweight",
+    "target": "quadriceps",
+    "aliases": [
+      "ไฮนีส์",
+      "ไฮนี",
+      "วิ่งยกเข่าสูง",
+      "ยกเข่าสูง",
+      "high knee",
+      "high knees"
+    ]
+  },
+  {
     "id": "russian-twist",
     "name": "Russian Twist",
     "bodyPart": "Abs/Core",

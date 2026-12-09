@@ -1,17 +1,18 @@
 // ให้ Gemini ออกแบบโปรแกรมฝึก (รอบ 7 วัน) จากจำนวนวันฝึก/สัปดาห์, อุปกรณ์ที่มี, เป้าหมาย และระดับประสบการณ์
 //
 // ชื่อท่าต้องตรงกับฐานข้อมูล (validateProgramInput ตรวจ) จึงบังคับด้วย enum ใน responseSchema
-// ให้เลือกได้เฉพาะท่ายอดฮิตในฐานข้อมูลที่ใช้อุปกรณ์ที่ผู้ใช้มี (bodyweight ใช้ได้เสมอ)
+// ให้เลือกได้เฉพาะ Essential 15 (programs/essentials.js) ที่ใช้อุปกรณ์ที่ผู้ใช้มี (bodyweight ใช้ได้เสมอ)
 // ผลลัพธ์รูปเดียวกับ body ของ POST /api/programs ({ title, description, days }) แล้วตรวจซ้ำด้วย validateProgramInput
 // โมเดล/timeout/การลองโมเดลสำรอง: ดู parser/geminiModels.js (ล้มเหลว -> GeminiError ที่มี reason)
 
 const { Type } = require('@google/genai')
 const { createGeminiCaller } = require('../parser/geminiModels')
 const EXERCISE_DATABASE = require('../parser/exerciseDatabase.json')
+const { ESSENTIAL_EXERCISES } = require('./essentials')
 
 const CYCLE_DAYS = 7
-// ~60 ท่าแรกของฐานข้อมูลคือท่ายอดฮิตที่มี alias ไทย (เหมือน POPULAR_COUNT ใน programs/index.js)
-const POPULAR_COUNT = 60
+// AI เลือกได้เฉพาะ Essential 15 (programs/essentials.js) ที่ใช้อุปกรณ์ที่ผู้ใช้มี
+const ESSENTIALS = ESSENTIAL_EXERCISES.map((name) => EXERCISE_DATABASE.find((exercise) => exercise.name === name))
 
 // ตัวเลือกอุปกรณ์ในฟอร์ม -> ค่า equipment ในฐานข้อมูลท่า
 const EQUIPMENT_GROUPS = {
@@ -23,7 +24,7 @@ const EQUIPMENT_GROUPS = {
 const ALWAYS_AVAILABLE = ['bodyweight', 'none', 'rope']
 
 const GOALS = {
-  lose_weight: 'fat loss while keeping muscle (moderate weights, higher reps, include conditioning such as Burpee, Jump Rope, Running)',
+  lose_weight: 'fat loss while keeping muscle (moderate weights, higher reps, include conditioning such as Jumping Jacks and High Knees)',
   gain_muscle: 'muscle hypertrophy (8-12 reps, 3-4 sets, enough weekly volume per muscle group)',
   strength: 'maximal strength (compound lifts, 3-6 reps, 3-5 sets)',
   endurance: 'muscular endurance and fitness (12-20 reps, circuits, conditioning)',
@@ -50,7 +51,7 @@ function validateGenerateInput(body = {}) {
 
 function allowedExercises(equipment) {
   const types = new Set([...ALWAYS_AVAILABLE, ...equipment.flatMap((item) => EQUIPMENT_GROUPS[item])])
-  return EXERCISE_DATABASE.slice(0, POPULAR_COUNT)
+  return ESSENTIALS
     .filter((exercise) => types.has(exercise.equipment))
     .map((exercise) => exercise.name)
 }

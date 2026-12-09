@@ -7,7 +7,9 @@
 //                'alternate' นับทุกครั้งที่ข้างซ้าย/ขวาทำครบจังหวะ (ยกเข่า ชก ก้าว)
 //                'hold'      จับเวลาเฉพาะตอนที่ฟอร์มถูกต้อง (Plank, Yoga)
 //   group:       push | pull | knee | hinge | core | raise | cardio | hold  (ใช้เลือกข้อความแนะนำ)
-//   joints:      ค่าที่วัด: 'elbow' | 'knee' | 'hip' | 'shoulder' | 'torsoTilt' | 'wristSpread'
+//   joints:      ค่าที่วัด: 'elbow' | 'knee' | 'hip' | 'shoulder' | 'torsoTilt' | 'wristSpread' | 'kneeLift'
+//                kneeLift = (เข่า.y - สะโพก.y) / ความยาวลำตัว (ไหล่-สะโพก) ยืน ≈ 0.85, เข่าถึงระดับเอว ≈ 0.1-0.3
+//                ใช้ได้ทั้งกล้องหน้าและข้าง (มุมสะโพก 2D จากกล้องหน้าแทบไม่เปลี่ยนตอนยกเข่าเข้าหากล้อง)
 //   downAngle:   เกณฑ์ของตำแหน่ง "ลง" (ศอกพับ / เข่าย่อ / สะโพกพับ) ต้องผ่านเกณฑ์นี้ถึงนับว่าลงสุด
 //   upAngle:     เกณฑ์ของตำแหน่ง "ขึ้น" (แขนตึง / ยืนตรง) ต้องกลับมาผ่านเกณฑ์นี้ถึงบวก +1
 //   startAt:     'up' (ค่าเริ่มต้น) = เริ่มจากท่าขึ้น เช่น Squat ; 'down' = เริ่มจากท่าลง เช่น Deadlift จากพื้น
@@ -89,8 +91,18 @@ function sideScore(landmarks, side, names) {
   return names.reduce((sum, name) => sum + (landmarks[SIDE[side][name]]?.visibility ?? 0), 0)
 }
 
+// ความสูงเข่าเทียบสะโพก หน่วย = ความยาวลำตัวข้างเดียวกัน (ไม่ขึ้นกับระยะห่างจากกล้อง)
+export function kneeLift(shoulder, hip, knee) {
+  const torso = Math.hypot(shoulder.x - hip.x, shoulder.y - hip.y)
+  return torso > 0.01 ? (knee.y - hip.y) / torso : null
+}
+
 // ค่าวัดของข้างเดียว
 function measureSide(landmarks, side, metric, aspect, min = MIN_VISIBILITY) {
+  if (metric === 'kneeLift') {
+    const points = sidePoints(landmarks, side, ['shoulder', 'hip', 'knee'], aspect, min)
+    return points ? kneeLift(points.shoulder, points.hip, points.knee) : null
+  }
   if (metric === 'torsoTilt') {
     const points = sidePoints(landmarks, side, ['shoulder', 'hip'], aspect, min)
     return points ? torsoLean(points.shoulder, points.hip) : null
@@ -119,7 +131,7 @@ export function measure(landmarks, metric, side = 'auto', aspect = 1, min = MIN_
     return left ?? right
   }
   if (left == null || right == null) return left ?? right
-  const names = metric === 'torsoTilt' ? ['shoulder', 'hip'] : JOINT_POINTS[metric]
+  const names = metric === 'torsoTilt' ? ['shoulder', 'hip'] : metric === 'kneeLift' ? ['shoulder', 'hip', 'knee'] : JOINT_POINTS[metric]
   return sideScore(landmarks, 'left', names) >= sideScore(landmarks, 'right', names) ? left : right
 }
 
@@ -520,6 +532,7 @@ const LIMB = {
   shoulder: ['elbow'],
   torsoTilt: [],
   wristSpread: ['wrist'],
+  kneeLift: ['knee'],
 }
 export const limbOf = (config) => LIMB[Array.isArray(config?.joints) ? config.joints[0] : config?.joints] ?? []
 

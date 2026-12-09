@@ -3,10 +3,11 @@
 
 const { PRESET_PROGRAMS } = require('./presets')
 const { EXERCISES } = require('../parser/dictionary')
+const { isEssentialExercise } = require('./essentials')
 
 const EXERCISE_NAMES = new Map(EXERCISES.map((exercise) => [exercise.name.toLowerCase(), exercise.name]))
-// ~60 ท่าแรกของฐานข้อมูลคือท่ายอดฮิตที่มี alias ไทย ให้ขึ้นก่อนในผลค้นหา
-const POPULAR_COUNT = 60
+// ผลค้นหาท่าในหน้าโปรแกรม = เฉพาะ Essential 15 (โปรแกรมเดิมที่มีท่าอื่นยังบันทึก/แก้ไขได้ตามเดิม)
+const SEARCHABLE = EXERCISES.filter((exercise) => isEssentialExercise(exercise.name))
 
 const LIMITS = {
   title: 80,
@@ -96,18 +97,18 @@ function scheduledDay(program, startedOn, today) {
   }
 }
 
-// ค้นหาท่าจากชื่อมาตรฐานหรือ alias (ไทย/อังกฤษ) เรียงตาม: ขึ้นต้นด้วยคำค้น > มีคำค้น, ท่ายอดฮิตก่อน
+// ค้นหาท่า Essential 15 จากชื่อมาตรฐานหรือ alias (ไทย/อังกฤษ) เรียงตาม: ขึ้นต้นด้วยคำค้น > มีคำค้น ; ไม่พิมพ์ = ทั้ง 15 ท่า
 function searchExercises(query, limit = 20) {
   const q = String(query || '').trim().toLowerCase()
   const results = []
-  EXERCISES.forEach((exercise, index) => {
+  SEARCHABLE.forEach((exercise, index) => {
     const names = [exercise.name, ...exercise.aliases].map((name) => name.toLowerCase())
     let rank
-    if (!q) rank = index < POPULAR_COUNT ? 2 : null
+    if (!q) rank = 2
     else if (names.some((name) => name.startsWith(q))) rank = 0
     else if (names.some((name) => name.includes(q))) rank = 1
     if (rank == null) return
-    results.push({ rank: rank * 2 + (index < POPULAR_COUNT ? 0 : 1), index, name: exercise.name })
+    results.push({ rank, index, name: exercise.name })
   })
   return results
     .sort((a, b) => a.rank - b.rank || a.index - b.index)

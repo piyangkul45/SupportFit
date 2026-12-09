@@ -2,6 +2,7 @@
 // รัน: npm test
 const { test, describe } = require('node:test')
 const assert = require('node:assert/strict')
+const { isEssentialExercise } = require('../programs/essentials')
 const { validateGenerateInput, normalizeProgram, allowedExercises, createProgramGenerator } = require('../programs/aiGenerator')
 const { validateProgramInput } = require('../programs')
 
@@ -26,6 +27,13 @@ describe('allowedExercises', () => {
 
   test('adding barbell unlocks barbell lifts', () => {
     assert.ok(allowedExercises(['barbell']).includes('Bench Press'))
+  })
+
+  test('only Essential 15 exercises are offered to the AI', () => {
+    const all = allowedExercises(['barbell', 'dumbbell', 'machine', 'kettlebell'])
+    assert.equal(all.length, 15)
+    for (const name of all) assert.ok(isEssentialExercise(name), name)
+    assert.deepEqual(allowedExercises([]).sort(), ['Crunch', 'Glute Bridge', 'High Knees', 'Jumping Jacks', 'Plank', 'Pull Up', 'Push Up', 'Sit Up'])
   })
 })
 

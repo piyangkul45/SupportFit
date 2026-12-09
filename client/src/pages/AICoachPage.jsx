@@ -187,7 +187,9 @@ export default memo(function AICoachPage({ coach }) {
   const askBeginnerPlan = (bodyPart) => {
     if (!bodyPart) return
     setIsPickingPart(false)
-    const examples = exercisesForBodyPart(bodyPart, { level: 'beginner' })
+    // Essential 15 บางส่วน (เช่น หลัง) ไม่มีท่าระดับมือใหม่ -> ใช้ทุกท่าของส่วนนั้น (เรียงง่ายไปยาก)
+    const beginner = exercisesForBodyPart(bodyPart, { level: 'beginner' })
+    const examples = (beginner.length ? beginner : exercisesForBodyPart(bodyPart))
       .slice(0, PLAN_EXAMPLE_COUNT)
       .map((exercise) => exercise.name)
       .join(', ')

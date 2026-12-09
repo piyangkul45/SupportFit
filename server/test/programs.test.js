@@ -12,6 +12,7 @@ const {
 } = require('../programs')
 const { parseCommand } = require('../parser')
 const { rowToProgram, exerciseRows, isUuid } = require('../programs/store')
+const { ESSENTIAL_EXERCISES, isEssentialExercise } = require('../programs/essentials')
 
 describe('preset programs', () => {
   test('PPL 6-day, Upper/Lower 4-day and Full Body 3-day are available', () => {
@@ -48,6 +49,18 @@ describe('preset programs', () => {
 
   test('every preset is a weekly cycle', () => {
     for (const program of PRESET_PROGRAMS) assert.equal(program.days.length, 7, program.key)
+  })
+
+  test('every preset uses only Essential 15 exercises', () => {
+    for (const program of PRESET_PROGRAMS) {
+      for (const day of program.days) {
+        for (const exercise of day.exercises) assert.ok(isEssentialExercise(exercise.exercise_name), `${program.key} / ${day.key}: ${exercise.exercise_name}`)
+      }
+    }
+  })
+
+  test('every Essential 15 name exists in the exercise database', () => {
+    for (const name of ESSENTIAL_EXERCISES) assert.equal(canonicalExerciseName(name), name)
   })
 
   test('every preset exercise is a canonical exercise name', () => {
@@ -135,12 +148,19 @@ describe('exercise search', () => {
     assert.equal(searchExercises('bench')[0], 'Bench Press')
   })
   test('finds exercises by Thai alias', () => assert.ok(searchExercises('สควอท').includes('Squat')))
-  test('empty query lists popular exercises', () => {
+  test('empty query lists exactly the Essential 15', () => {
     const results = searchExercises('')
-    assert.equal(results.length, 20)
+    assert.equal(results.length, 15)
+    assert.deepEqual([...results].sort(), [...ESSENTIAL_EXERCISES].sort())
     assert.equal(results[0], 'Bench Press')
   })
-  test('respects the result limit', () => assert.equal(searchExercises('press', 5).length, 5))
+  test('exercises outside the Essential 15 are not offered', () => {
+    assert.deepEqual(searchExercises('leg press'), [])
+    assert.deepEqual(searchExercises('press'), ['Bench Press', 'Overhead Press'])
+    assert.ok(searchExercises('กระโดดตบ').includes('Jumping Jacks'))
+    assert.ok(searchExercises('high').includes('High Knees'))
+  })
+  test('respects the result limit', () => assert.equal(searchExercises('', 5).length, 5))
 })
 
 describe('abbreviated voice commands bound to the selected exercise', () => {
