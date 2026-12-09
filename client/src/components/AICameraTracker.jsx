@@ -623,6 +623,7 @@ export default function AICameraTracker({ bodyWeightKg, onSave, onClose, initial
       <div className="glass-card flex h-full w-full max-w-3xl flex-col overflow-hidden bg-obsidian-raised sm:h-auto sm:max-h-full">
         <header className="flex items-center gap-2 px-4 py-3">
           <div className="min-w-0 flex-1">
+            <h2 className="mb-1 truncate text-xs font-semibold tracking-tight text-emerald-300">{t('camera.heading')}</h2>
             <label htmlFor="camera-exercise" className="sr-only">
               {t('camera.exercise')}
             </label>

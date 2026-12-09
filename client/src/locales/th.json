@@ -92,7 +92,7 @@
       "listening": "กำลังฟัง…"
     },
     "welcome": {
-      "title": "ถามโค้ชได้ทุกเรื่อง",
+      "title": "สอบถามผู้ช่วยวางแผน AI ได้เลย",
       "body": "คำแนะนำเรื่องการฝึก อาหาร และการฟื้นตัว ตามน้ำหนัก BMR/TDEE และเป้าหมายของคุณ"
     },
     "prompts": {
@@ -197,7 +197,7 @@
   "voice": {
     "title": "บันทึกด้วยเสียง",
     "tapToStart": "แตะไมค์เพื่อเริ่มพูด",
-    "tapToStartWithCamera": "แตะไมค์เพื่อพูด หรือแตะกล้องเพื่อตรวจจับท่าทาง",
+    "tapToStartWithCamera": "แตะไมค์เพื่อพูด หรือแตะ AI Workout Tracker ให้กล้องนับท่า",
     "analyze": "วิเคราะห์การออกกำลังกายด้วย AI",
     "analyzing": "กำลังวิเคราะห์…",
     "listening": "กำลังฟัง... พูดได้เลย",
@@ -703,10 +703,11 @@
     }
   },
   "camera": {
-    "open": "กล้อง AI",
+    "open": "AI Workout Tracker",
+    "heading": "AI Workout Tracker (กล้องนับท่า AI)",
     "close": "ปิดกล้อง",
-    "title": "AI Camera · {{exercise}}",
-    "subtitle": "นับครั้งและตรวจฟอร์มอัตโนมัติ {{count}} ท่า",
+    "title": "AI Workout Tracker (กล้องนับท่า AI) · {{exercise}}",
+    "subtitle": "AI Workout Tracker (กล้องนับท่า AI) นับครั้งและตรวจฟอร์มอัตโนมัติ {{count}} ท่า",
     "loading": "กำลังเปิดกล้องและโหลดโมเดล…",
     "repsLabel": "{{count}} ครั้ง",
     "summary": "{{reps}} ครั้ง · ประมาณ {{kcal}} แคล",
@@ -800,7 +801,7 @@
       "noCamera": "ไม่พบกล้องบนอุปกรณ์นี้",
       "busy": "กล้องกำลังถูกใช้โดยแอปอื่น",
       "insecure": "เบราว์เซอร์อนุญาตให้ใช้กล้องเฉพาะบน HTTPS หรือ localhost",
-      "failed": "เปิด AI กล้องไม่สำเร็จ กรุณาตรวจสอบอินเทอร์เน็ตแล้วลองใหม่"
+      "failed": "เปิด AI Workout Tracker ไม่สำเร็จ กรุณาตรวจสอบอินเทอร์เน็ตแล้วลองใหม่"
     },
     "exercise": "ท่าที่จะเล่น",
     "mute": "ปิดเสียงโค้ช",
@@ -1045,7 +1046,7 @@
     },
     "credit": "โมเดลนักกีฬา 3D ของ SupportFit — กล้ามเนื้อสีส้ม-แดง = กล้ามเนื้อเป้าหมาย, สีส้มอ่อน = กล้ามเนื้อช่วย",
     "select": "เลือกท่านี้",
-    "trackWithCamera": "นับครั้งด้วยกล้อง AI",
+    "trackWithCamera": "นับครั้งด้วย AI Workout Tracker",
     "close": "ปิด",
     "tips": {
       "squat": {

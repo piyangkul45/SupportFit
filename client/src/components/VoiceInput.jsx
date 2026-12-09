@@ -91,6 +91,10 @@ export const PoseCameraButton = memo(function PoseCameraButton({ disabled, onCli
       >
         <Camera className="h-9 w-9" aria-hidden />
       </motion.button>
+      {/* ชื่อระบบใต้ปุ่ม (คู่กับ "AI Planner Chat") ; อยู่ในกรอบ h-32 เดิม ปุ่มจึงยังเรียงตรงกับปุ่มไมค์ */}
+      <span aria-hidden className="pointer-events-none absolute -bottom-1 whitespace-nowrap text-[11px] font-semibold tracking-tight text-teal-200">
+        {t('camera.open')}
+      </span>
     </div>
   )
 })
