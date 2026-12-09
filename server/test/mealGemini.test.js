@@ -2,13 +2,68 @@
 // รัน: npm test
 const { test, describe } = require('node:test')
 const assert = require('node:assert/strict')
-const { createMealAnalyzer, createMealImageAnalyzer, normalizeItems, classifyError, GeminiError } = require('../parser/mealGemini')
+const { createMealAnalyzer, createMealImageAnalyzer, normalizeItems, classifyError, GeminiError, SYSTEM_PROMPT } = require('../parser/mealGemini')
 
 test('rounds amounts and keeps the expected fields', () => {
   const items = normalizeItems({
     items: [{ name: ' ข้าวมันไก่ ', calories: 596.6, protein_g: 23.456, carbs_g: 74.04, fat_g: 21.95, extra: 'x' }],
   })
-  assert.deepEqual(items, [{ name: 'ข้าวมันไก่', calories: 597, protein_g: 23.5, carbs_g: 74, fat_g: 22 }])
+  assert.deepEqual(items, [
+    {
+      name: 'ข้าวมันไก่',
+      calories: 597,
+      protein_g: 23.5,
+      carbs_g: 74,
+      fat_g: 22,
+      portion_g: null,
+      portion_unit: '',
+      source: 'thai',
+      confidence: 'medium',
+    },
+  ])
+})
+
+test('keeps portion size, reference source and confidence', () => {
+  const [item] = normalizeItems({
+    items: [
+      {
+        name: 'Caesar salad',
+        calories: 350,
+        protein_g: 10,
+        carbs_g: 12,
+        fat_g: 28,
+        portion_g: 250.4,
+        portion_unit: ' 1 bowl ',
+        source: 'usda',
+        confidence: 'high',
+      },
+    ],
+  })
+  assert.equal(item.portion_g, 250)
+  assert.equal(item.portion_unit, '1 bowl')
+  assert.equal(item.source, 'usda')
+  assert.equal(item.confidence, 'high')
+})
+
+test('falls back on unknown source/confidence and implausible portions', () => {
+  const [thai, intl] = normalizeItems({
+    items: [
+      { name: 'ผัดกะเพรา', portion_g: 0, source: 'wiki', confidence: 'sure' },
+      { name: 'Pizza', portion_g: 99999 },
+    ],
+  })
+  assert.equal(thai.source, 'thai')
+  assert.equal(thai.confidence, 'medium')
+  assert.equal(thai.portion_g, null)
+  assert.equal(intl.source, 'usda')
+  assert.equal(intl.portion_g, null)
+})
+
+test('prompt asks for portion, source and confidence', () => {
+  assert.match(SYSTEM_PROMPT, /portion_g/)
+  assert.match(SYSTEM_PROMPT, /INMUCAL/)
+  assert.match(SYSTEM_PROMPT, /USDA FoodData Central/)
+  assert.match(SYSTEM_PROMPT, /confidence/)
 })
 
 test('drops unnamed items and replaces invalid numbers with 0', () => {
@@ -18,7 +73,10 @@ test('drops unnamed items and replaces invalid numbers with 0', () => {
       { name: 'ชาเย็น', calories: -5, protein_g: 'many', carbs_g: Number.NaN, fat_g: null },
     ],
   })
-  assert.deepEqual(items, [{ name: 'ชาเย็น', calories: 0, protein_g: 0, carbs_g: 0, fat_g: 0 }])
+  assert.deepEqual(
+    items.map(({ name, calories, protein_g, carbs_g, fat_g }) => ({ name, calories, protein_g, carbs_g, fat_g })),
+    [{ name: 'ชาเย็น', calories: 0, protein_g: 0, carbs_g: 0, fat_g: 0 }]
+  )
 })
 
 test('returns [] for malformed responses', () => {

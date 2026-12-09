@@ -5,6 +5,8 @@ import { Camera, Pencil, Sparkles, Trash2, UtensilsCrossed, X } from 'lucide-rea
 import { analyzeMeal, analyzeMealImage } from '../utils/api'
 import { isToday } from '../utils/date'
 import { prepareMealImage } from '../utils/image'
+import { MAX_GRAMS, SERVING_PRESETS, clampServings, scaleNutrition, servingsFromGrams, toLogItem } from '../utils/nutritionSources'
+import NutritionCitation from './NutritionCitation'
 import Spinner, { ButtonLabel } from './Spinner'
 import { MicButton, Waveform } from './VoiceInput'
 
@@ -52,6 +54,8 @@ const SPEECH_LANG = { en: 'en-US', th: 'th-TH' }
 const MAX_TEXT_LENGTH = 500
 
 const formatNumber = (value) => Math.round(Number(value) || 0).toLocaleString()
+// ผลวิเคราะห์ใหม่เริ่มที่ 1 ที่ตามปริมาณที่ AI ประเมิน
+const withServings = (items) => items.map((item) => ({ ...item, servings: 1 }))
 
 function Macros({ protein, carbs, fat }) {
   const { t } = useTranslation()
@@ -59,6 +63,93 @@ function Macros({ protein, carbs, fat }) {
     <span className="text-xs text-slate-500 tabular-nums">
       {t('meal.macros', { protein: formatNumber(protein), carbs: formatNumber(carbs), fat: formatNumber(fat) })}
     </span>
+  )
+}
+
+const CONFIDENCE_STYLES = {
+  high: 'border-emerald-400/25 bg-emerald-400/10 text-emerald-300',
+  medium: 'border-amber-400/25 bg-amber-400/10 text-amber-300',
+  low: 'border-red-400/25 bg-red-400/10 text-red-300',
+}
+
+// ผลวิเคราะห์ 1 เมนู: ปริมาณที่ AI ประเมิน + ความมั่นใจ + ปุ่มปรับจำนวนที่ (0.5/1/1.5/2) หรือกรอกกรัมเอง คำนวณใหม่ทันที
+function AnalyzedItem({ item, onServingsChange, onRemove }) {
+  const { t } = useTranslation()
+  const [gramsDraft, setGramsDraft] = useState(null) // ข้อความที่กำลังพิมพ์ในช่องกรัม (null = แสดงค่าที่คำนวณ)
+  const servings = clampServings(item.servings ?? 1)
+  const scaled = scaleNutrition(item, servings)
+
+  return (
+    <li className="glass-panel space-y-2 px-3 py-2.5">
+      <div className="flex items-start gap-3">
+        <div className="min-w-0 flex-1">
+          <p className="truncate text-sm font-medium text-slate-100">{item.name}</p>
+          <p className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-slate-400">
+            <span>
+              {item.portion_g
+                ? t('meal.portion.estimated', { grams: formatNumber(item.portion_g), unit: item.portion_unit || t('meal.portion.oneServing') })
+                : t('meal.portion.estimatedNoWeight', { unit: item.portion_unit || t('meal.portion.oneServing') })}
+            </span>
+            <span className={`rounded-full border px-1.5 py-px font-medium ${CONFIDENCE_STYLES[item.confidence] || CONFIDENCE_STYLES.medium}`}>
+              {t(`meal.confidence.${item.confidence || 'medium'}`)}
+            </span>
+          </p>
+          <Macros protein={scaled.protein_g} carbs={scaled.carbs_g} fat={scaled.fat_g} />
+        </div>
+        <span className="text-sm font-semibold tabular-nums text-amber-300">{t('meal.kcal', { value: formatNumber(scaled.calories) })}</span>
+        <button
+          type="button"
+          onClick={onRemove}
+          aria-label={t('meal.removeItem', { name: item.name })}
+          className="rounded-md p-1 text-slate-500 hover:bg-white/10 hover:text-slate-200"
+        >
+          <X className="h-4 w-4" aria-hidden />
+        </button>
+      </div>
+
+      <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label={t('meal.portion.adjust', { name: item.name })}>
+        <span className="mr-0.5 text-[11px] text-slate-500">{t('meal.portion.servings')}</span>
+        {SERVING_PRESETS.map((preset) => (
+          <button
+            key={preset}
+            type="button"
+            aria-pressed={servings === preset}
+            onClick={() => {
+              setGramsDraft(null)
+              onServingsChange(preset)
+            }}
+            className={`rounded-full border px-2.5 py-0.5 text-xs tabular-nums transition-colors ${
+              servings === preset
+                ? 'border-amber-400/50 bg-amber-400/20 text-amber-200'
+                : 'border-white/10 text-slate-400 hover:border-amber-400/30 hover:text-amber-200'
+            }`}
+          >
+            ×{preset}
+          </button>
+        ))}
+        {item.portion_g && (
+          <label className="ml-auto flex items-center gap-1 text-[11px] text-slate-500">
+            <input
+              type="number"
+              inputMode="numeric"
+              min={1}
+              max={MAX_GRAMS}
+              step={10}
+              value={gramsDraft ?? scaled.portion_g}
+              onChange={(event) => {
+                setGramsDraft(event.target.value)
+                const next = servingsFromGrams(event.target.value, item.portion_g)
+                if (next) onServingsChange(next)
+              }}
+              onBlur={() => setGramsDraft(null)}
+              aria-label={t('meal.portion.gramsLabel', { name: item.name })}
+              className="w-16 rounded-md border border-white/10 bg-white/5 px-1.5 py-0.5 text-right text-xs tabular-nums text-slate-200 focus:border-amber-400/50 focus:outline-none"
+            />
+            {t('meal.portion.gramsUnit')}
+          </label>
+        )}
+      </div>
+    </li>
   )
 }
 
@@ -149,7 +240,7 @@ export default memo(function MealLogger({ foodLogs, loading, onSave, onEdit, onD
     setIsAnalyzing(true)
     try {
       const { items: analyzed } = await analyzeMeal(input)
-      setItems(analyzed)
+      setItems(withServings(analyzed))
     } catch (err) {
       setItems([])
       setError(err.message || t('meal.analyzeFailed'))
@@ -168,7 +259,7 @@ export default memo(function MealLogger({ foodLogs, loading, onSave, onEdit, onD
     try {
       const { data, mimeType } = await prepareMealImage(file)
       const { items: analyzed } = await analyzeMealImage({ image: data, mimeType, note: text.trim() })
-      setItems(analyzed)
+      setItems(withServings(analyzed))
     } catch (err) {
       const key = { unsupported: 'meal.photo.unsupported', too_large: 'meal.photo.tooLarge' }[err.message]
       setError(key ? t(key) : err.message || t('meal.analyzeFailed'))
@@ -186,7 +277,7 @@ export default memo(function MealLogger({ foodLogs, loading, onSave, onEdit, onD
     if (!items.length || isSaving) return
     setIsSaving(true)
     try {
-      const results = await onSave(items)
+      const results = await onSave(items.map(toLogItem))
       const failed = items.filter((_, index) => !results[index])
       setItems(failed)
       if (!failed.length) {
@@ -199,10 +290,12 @@ export default memo(function MealLogger({ foodLogs, loading, onSave, onEdit, onD
   }
 
   const removeItem = (index) => setItems((prev) => prev.filter((_, i) => i !== index))
+  const setServings = (index, servings) =>
+    setItems((prev) => prev.map((item, i) => (i === index ? { ...item, servings: clampServings(servings) } : item)))
 
   const todayMeals = useMemo(() => foodLogs.filter((log) => isToday(log.created_at)), [foodLogs])
   const totalCalories = useMemo(() => todayMeals.reduce((sum, log) => sum + (Number(log.calories) || 0), 0), [todayMeals])
-  const previewCalories = items.reduce((sum, item) => sum + item.calories, 0)
+  const previewCalories = items.reduce((sum, item) => sum + scaleNutrition(item).calories, 0)
 
   return (
     <section className="glass-card relative overflow-hidden p-5 sm:p-6">
@@ -304,25 +397,15 @@ export default memo(function MealLogger({ foodLogs, loading, onSave, onEdit, onD
           <p className="text-xs font-medium uppercase tracking-wide text-slate-500">{t('meal.preview')}</p>
           <ul className="space-y-2">
             {items.map((item, index) => (
-              <li key={`${item.name}-${index}`} className="glass-panel flex items-center gap-3 px-3 py-2.5">
-                <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-medium text-slate-100">{item.name}</p>
-                  <Macros protein={item.protein_g} carbs={item.carbs_g} fat={item.fat_g} />
-                </div>
-                <span className="text-sm font-semibold tabular-nums text-amber-300">
-                  {t('meal.kcal', { value: formatNumber(item.calories) })}
-                </span>
-                <button
-                  type="button"
-                  onClick={() => removeItem(index)}
-                  aria-label={t('meal.removeItem', { name: item.name })}
-                  className="rounded-md p-1 text-slate-500 hover:bg-white/10 hover:text-slate-200"
-                >
-                  <X className="h-4 w-4" aria-hidden />
-                </button>
-              </li>
+              <AnalyzedItem
+                key={`${item.name}-${index}`}
+                item={item}
+                onServingsChange={(servings) => setServings(index, servings)}
+                onRemove={() => removeItem(index)}
+              />
             ))}
           </ul>
+          <NutritionCitation items={items} />
           <button type="button" onClick={handleSave} disabled={isSaving} className="btn-accent w-full">
             <ButtonLabel loading={isSaving} loadingText={t('meal.saving')}>
               {t('meal.save', { n: items.length, kcal: formatNumber(previewCalories) })}

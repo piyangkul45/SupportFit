@@ -645,6 +645,49 @@
     "empty": "Nothing logged yet today",
     "deleteItem": "Delete {{name}}",
     "editItem": "Edit {{name}}",
+    "portion": {
+      "estimated": "Estimated portion ≈ {{grams}} g / {{unit}}",
+      "estimatedNoWeight": "Based on {{unit}}",
+      "oneServing": "1 serving",
+      "servings": "Portion",
+      "adjust": "Adjust portion of {{name}}",
+      "gramsLabel": "Weight of {{name}} (grams)",
+      "gramsUnit": "g"
+    },
+    "confidence": {
+      "high": "High confidence",
+      "medium": "Medium confidence",
+      "low": "Low confidence"
+    },
+    "sources": {
+      "label": "Source:",
+      "show": "Show nutrition data sources",
+      "hide": "Hide nutrition data sources",
+      "thai": {
+        "badge": "Dept. of Health / INMUCAL",
+        "title": "Thai Food Composition Tables",
+        "description": "Bureau of Nutrition, Department of Health, Ministry of Public Health, and INMUCAL from the Institute of Nutrition, Mahidol University. Used for Thai dishes."
+      },
+      "usda": {
+        "badge": "USDA FoodData Central",
+        "title": "USDA FoodData Central",
+        "description": "The U.S. Department of Agriculture nutrient database. Used for international dishes and common ingredients."
+      },
+      "thaiRdi": {
+        "title": "Daily reference (Thai RDI)",
+        "description": "Recommended daily intakes for Thais aged 6 and over (2,000 kcal), as published by the Thai Food and Drug Administration (FDA)."
+      },
+      "links": {
+        "anamai": "Bureau of Nutrition, Dept. of Health",
+        "inmucal": "Institute of Nutrition, Mahidol Univ. (INMUCAL)",
+        "usda": "fdc.nal.usda.gov",
+        "thaiRdi": "Thai Food and Drug Administration"
+      },
+      "disclaimerShort": "Estimated from the photo/description using standard serving sizes. May vary by ±10–15%.",
+      "disclaimerTitle": "How accurate is this?",
+      "disclaimer": "Calories and nutrients are AI estimates from a photo or description, compared with standard plate sizes. They may vary by about ±10–15% depending on oil, sugar and seasonings that cannot be seen. Not medical advice.",
+      "confidenceHelp": "Confidence: high = clear dish at a standard portion · medium = portion or recipe uncertain · low = hard to see; check and adjust the portion before saving."
+    },
     "photo": {
       "button": "Take or upload a meal photo",
       "hint": "Tap the camera to snap or upload a meal photo",
