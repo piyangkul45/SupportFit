@@ -13,6 +13,20 @@
   color-scheme: dark;
 }
 
+/* กันหน้าล้นแนวนอนบนมือถือ (หน้าถูกบีบไปซ้าย เหลือพื้นดำด้านขวา)
+   ใช้ clip ไม่ใช่ hidden: hidden ทำให้ body เป็น scroll container แล้ว navbar แบบ sticky จะไม่ติดขอบบน
+   และใช้ 100% ไม่ใช่ 100vw: 100vw รวมความกว้าง scrollbar บน desktop ทำให้ล้นเอง */
+html,
+body {
+  max-width: 100%;
+  overflow-x: clip;
+}
+@supports not (overflow-x: clip) {
+  html {
+    overflow-x: hidden;
+  }
+}
+
 body {
   margin: 0;
   font-family: var(--font-sans);

@@ -128,8 +128,9 @@ const DashboardPages = memo(function DashboardPages({
           <motion.div variants={STAGGER} initial="initial" animate="animate">
             <Greeting userName={user?.name} />
 
-            <div className="grid gap-5 lg:grid-cols-12">
-              <div className="space-y-5 lg:col-span-7">
+            {/* min-w-0: คอลัมน์ grid ไม่ขยายตามเนื้อหาที่กว้างกว่าจอ (เดิมดันหน้า Dashboard กว้าง 500px บนมือถือ) */}
+            <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
+              <div className="min-w-0 space-y-5 lg:col-span-7">
                 <motion.div variants={RISE}>
                   <TodayRoutineCard
                     routine={routine}
@@ -161,7 +162,7 @@ const DashboardPages = memo(function DashboardPages({
                 </AnimatePresence>
               </div>
 
-              <div className="space-y-5 lg:col-span-5">
+              <div className="min-w-0 space-y-5 lg:col-span-5">
                 <motion.div variants={RISE}>
                   <MacroDashboard
                     totals={totalsToday}

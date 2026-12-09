@@ -614,10 +614,10 @@ export const HistoryLog = memo(function HistoryLog({ foodLogs, workoutLogs, body
       ) : !days.length ? (
         <p className="rounded-xl border border-dashed border-white/10 py-10 text-center text-sm text-slate-500">{t('stats.history.empty')}</p>
       ) : (
-        <div className="grid gap-4 md:grid-cols-[13rem_1fr]">
-          {/* รายการวัน: มือถือเลื่อนแนวนอน จอใหญ่เป็นคอลัมน์ซ้าย */}
-          <div>
-            <ul className="flex gap-2 overflow-x-auto pb-1 md:max-h-[28rem] md:flex-col md:overflow-y-auto md:overflow-x-visible md:pb-0 md:pr-1">
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-[13rem_minmax(0,1fr)]">
+          {/* รายการวัน: มือถือเลื่อนแนวนอนเฉพาะในแถบนี้ (min-w-0 + max-w-full = ไม่ดันความกว้างหน้า) จอใหญ่เป็นคอลัมน์ซ้าย */}
+          <div className="min-w-0">
+            <ul className="flex max-w-full flex-nowrap gap-2 overflow-x-auto overscroll-x-contain pb-1 md:max-h-[28rem] md:flex-col md:overflow-y-auto md:overflow-x-visible md:pb-0 md:pr-1">
               {days.slice(0, visibleCount).map((day) => {
                 const active = day.date === selected?.date
                 return (
@@ -681,20 +681,20 @@ export const HistoryLog = memo(function HistoryLog({ foodLogs, workoutLogs, body
                 </p>
                 {selected.foods.length ? (
                   <div className="overflow-x-auto">
-                    <table className="w-full min-w-[26rem] text-sm">
+                    <table className="w-full table-fixed text-xs sm:text-sm">
                       <thead>
-                        <tr className="text-left text-[11px] uppercase tracking-wider text-slate-500">
+                        <tr className="text-left text-[10px] uppercase tracking-wider text-slate-500 sm:text-[11px]">
                           <th className="pb-1.5 font-medium">{t('stats.history.food')}</th>
-                          <th className="w-20 pb-1.5 text-right font-medium">{kcal}</th>
-                          <th className="w-14 pb-1.5 text-right font-medium">P</th>
-                          <th className="w-14 pb-1.5 text-right font-medium">C</th>
-                          <th className="w-14 pb-1.5 text-right font-medium">F</th>
+                          <th className="w-12 pb-1.5 text-right font-medium sm:w-20">{kcal}</th>
+                          <th className="w-9 pb-1.5 text-right font-medium sm:w-14">P</th>
+                          <th className="w-9 pb-1.5 text-right font-medium sm:w-14">C</th>
+                          <th className="w-9 pb-1.5 text-right font-medium sm:w-14">F</th>
                         </tr>
                       </thead>
                       <tbody>
                         {selected.foods.map((log) => (
                           <tr key={log.id} className="border-t border-white/[0.05]">
-                            <td className="py-1.5 pr-2 text-slate-200">{log.food_name}</td>
+                            <td className="break-words py-1.5 pr-2 text-slate-200">{log.food_name}</td>
                             <td className="py-1.5 text-right tabular-nums text-slate-100">{format(log.calories)}</td>
                             <td className="py-1.5 text-right tabular-nums text-slate-400">{format(log.protein)}</td>
                             <td className="py-1.5 text-right tabular-nums text-slate-400">{format(log.carbs)}</td>
@@ -716,19 +716,19 @@ export const HistoryLog = memo(function HistoryLog({ foodLogs, workoutLogs, body
                 </p>
                 {selected.workouts.length ? (
                   <div className="overflow-x-auto">
-                    <table className="w-full min-w-[26rem] text-sm">
+                    <table className="w-full table-fixed text-xs sm:text-sm">
                       <thead>
-                        <tr className="text-left text-[11px] uppercase tracking-wider text-slate-500">
+                        <tr className="text-left text-[10px] uppercase tracking-wider text-slate-500 sm:text-[11px]">
                           <th className="pb-1.5 font-medium">{t('stats.history.exercise')}</th>
                           <th className="pb-1.5 font-medium">{t('stats.history.detail')}</th>
-                          <th className="w-20 pb-1.5 text-right font-medium">{kcal}</th>
+                          <th className="w-12 pb-1.5 text-right font-medium sm:w-20">{kcal}</th>
                         </tr>
                       </thead>
                       <tbody>
                         {selected.workouts.map((log) => (
                           <tr key={log.id} className="border-t border-white/[0.05]">
-                            <td className="py-1.5 pr-2 text-slate-200">{log.exercise_name}</td>
-                            <td className="py-1.5 pr-2 tabular-nums text-slate-400">{workoutDetail(log, t)}</td>
+                            <td className="break-words py-1.5 pr-2 text-slate-200">{log.exercise_name}</td>
+                            <td className="break-words py-1.5 pr-2 tabular-nums text-slate-400">{workoutDetail(log, t)}</td>
                             <td className="py-1.5 text-right tabular-nums text-slate-100">{format(caloriesForLog(log, bodyWeightKg))}</td>
                           </tr>
                         ))}
