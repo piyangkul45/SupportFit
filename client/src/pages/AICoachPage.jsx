@@ -150,7 +150,7 @@ function Bubble({ message }) {
   )
 }
 
-// หน้าแชต AI Coach: พิมพ์/พูดถาม หรือกดคำถามยอดฮิต บทสนทนาอยู่ใน useCoachChat (coach = ผลของ hook นั้น)
+// หน้าแชต AI Planner Chat (เดิมชื่อ AI Coach): พิมพ์/พูดถาม หรือกดคำถามยอดฮิต บทสนทนาอยู่ใน useCoachChat (coach = ผลของ hook นั้น)
 export default memo(function AICoachPage({ coach }) {
   const { t, i18n } = useTranslation()
   const { messages, isThinking, error, send, retry, clear } = coach

@@ -26,7 +26,7 @@
     "programs": "Programs",
     "nutrition": "Nutrition",
     "analytics": "Analytics",
-    "coach": "AI Coach",
+    "coach": "AI Planner Chat",
     "community": "Community",
     "label": "Main navigation"
   },
@@ -85,7 +85,7 @@
   },
 
   "coach": {
-    "title": "SupportFit AI Coach",
+    "title": "SupportFit AI Planner Chat",
     "status": {
       "online": "Ready · tailored to your goals",
       "thinking": "Thinking…",
