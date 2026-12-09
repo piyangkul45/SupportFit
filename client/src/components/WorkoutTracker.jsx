@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { AnimatePresence, motion } from 'framer-motion'
 import { Activity, Dumbbell, Flame, PersonStanding, Plus, Search, Sparkles, X } from 'lucide-react'
 import { calculateCaloriesBurned } from '../utils/calories'
-import { CATEGORIES, DEFAULT_MET, EXERCISES, searchExercises } from '../utils/exerciseCatalog'
+import { CATEGORIES, DEFAULT_MET, EXERCISES, inCategory, searchExercises } from '../utils/exerciseCatalog'
 import { getAnatomy, matchesBodyPart } from '../utils/exerciseAnatomy'
 import { getExerciseMedia } from '../utils/exerciseMedia'
 import AICameraTracker from './AICameraTracker'
@@ -83,9 +83,11 @@ export default memo(function WorkoutTracker({ bodyWeightKg, onSave, onSaveVoice,
   const trimmedQuery = query.trim()
   const hasExactMatch = results.some((exercise) => exercise.name.toLowerCase() === trimmedQuery.toLowerCase())
 
+  // ท่าที่อยู่หลายแท็บ (Push Up: Strength + Street) บันทึกตามแท็บที่เลือกอยู่ ; ท่าจากผลค้นหาข้ามหมวด = สลับไปหมวดหลักของท่า
   const selectExercise = (exercise) => {
-    setSelected(exercise)
-    setCategory(exercise.category)
+    const tab = exercise.custom || inCategory(exercise, category) ? category : exercise.category
+    setSelected({ ...exercise, category: exercise.custom ? exercise.category : tab })
+    setCategory(tab)
     setError('')
   }
   const selectCustom = () =>
@@ -93,13 +95,17 @@ export default memo(function WorkoutTracker({ bodyWeightKg, onSave, onSaveVoice,
 
   const changeCategory = (next) => {
     setCategory(next)
-    if (selected && selected.category !== next) setSelected(null)
+    if (selected && !selected.custom && inCategory(selected, next)) setSelected({ ...selected, category: next })
+    else if (selected && selected.category !== next) setSelected(null)
     setError('')
   }
 
   const setField = (field) => (value) => setDetails((prev) => ({ ...prev, [field]: value }))
 
   const isCardio = selected?.category === 'cardio'
+  // ท่าบอดี้เวท (ไม่ใช้อุปกรณ์ เช่น Push Up, Plank, Sit Up, Squat ตัวเปล่า) ไม่บังคับกรอกน้ำหนัก = "น้ำหนักเสริม"
+  const bodyweight = selected?.category === 'street' || selectedAnatomy?.equipment === false
+  const weightRequired = selected?.category === 'strength' && !bodyweight
   const values = {
     sets: parseField(details.sets),
     reps: parseField(details.reps),
@@ -129,7 +135,7 @@ export default memo(function WorkoutTracker({ bodyWeightKg, onSave, onSaveVoice,
       return values.duration > 0 || distanceOnly ? null : selected.kcalPerKgKm ? 'workout.errors.durationOrDistance' : 'workout.errors.duration'
     }
     if (!(values.sets >= 1) || !(values.reps >= 1)) return 'workout.errors.setsReps'
-    if (selected.category === 'strength' && values.weight == null) return 'workout.errors.weight'
+    if (weightRequired && values.weight == null) return 'workout.errors.weight'
     return null
   }
 
@@ -254,7 +260,7 @@ export default memo(function WorkoutTracker({ bodyWeightKg, onSave, onSaveVoice,
             anatomy={getAnatomy(exercise.name)}
             media={getExerciseMedia(exercise.name)}
             active={selected?.name === exercise.name && !selected.custom}
-            categoryNote={exercise.category !== category ? categoryLabel(exercise.category) : null}
+            categoryNote={inCategory(exercise, category) ? null : categoryLabel(exercise.category)}
             onOpen={openDetail}
           />
         ))}
@@ -344,12 +350,12 @@ export default memo(function WorkoutTracker({ bodyWeightKg, onSave, onSaveVoice,
                   <NumberField id="workout-reps" label={t('workout.fields.reps')} unit={t('common.units.reps')} value={details.reps} onChange={setField('reps')} required />
                   <NumberField
                     id="workout-weight"
-                    label={selected.category === 'street' ? t('workout.fields.addedWeight') : t('workout.fields.weight')}
+                    label={bodyweight ? t('workout.fields.addedWeight') : t('workout.fields.weight')}
                     unit={t('common.units.kg')}
                     value={details.weight}
                     onChange={setField('weight')}
                     step="0.5"
-                    required={selected.category === 'strength'}
+                    required={weightRequired}
                   />
                 </div>
               )}

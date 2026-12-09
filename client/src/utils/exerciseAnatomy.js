@@ -92,7 +92,7 @@ export function exercisesForBodyPart(bodyPart, { level } = {}) {
 const normalize = (text) => String(text || '').trim().toLowerCase()
 const escapeRegExp = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 
-// ชื่ออังกฤษ + alias ที่ยาวพอจะไม่ชนคำทั่วไป เรียงยาวไปสั้น ("Bodyweight Squat" ก่อน "Squat")
+// ชื่ออังกฤษ + alias ที่ยาวพอจะไม่ชนคำทั่วไป เรียงยาวไปสั้น ("hip bridge" ก่อน "bridge")
 const NAME_PATTERNS = EXERCISES.flatMap((exercise) =>
   [exercise.name, ...exercise.aliases.filter((alias) => alias.length >= 4)].map((label) => ({ label: normalize(label), exercise }))
 )

@@ -11,7 +11,8 @@
 //   fuzzy  (>= LOW_CONFIDENCE)  ไม่มั่นใจเต็มที่ แต่เลือกชื่อที่ใกล้ที่สุดให้แทนการ error
 //   none   (< LOW_CONFIDENCE หรือกำกวม) ไม่ใกล้ชื่อไหนพอ เก็บชื่อที่พูดมาตามเดิม กันการบันทึกผิดท่า
 //
-// { force: true } (ใช้กับท่าออกกำลังกาย): ข้ามเกณฑ์ขั้นต่ำและการเช็คกำกวม เลือกชื่อที่คะแนนสูงสุดเสมอ
+// { minScore }: เกณฑ์ขั้นต่ำเฉพาะครั้ง (ท่าออกกำลังกายใช้ 0.78 เพราะมีแค่ 15 ท่า คำที่ไม่ใช่ท่าในแอปจะคล้ายท่าใดท่าหนึ่งราว 0.6-0.75)
+// { force: true }: ข้ามเกณฑ์ขั้นต่ำและการเช็คกำกวม เลือกชื่อที่คะแนนสูงสุดเสมอ
 // (ได้ 'fuzzy' ถ้าไม่ถึง HIGH_CONFIDENCE) คะแนนเท่ากันเลือกท่าที่อยู่ก่อนในฐานข้อมูล = ท่ายอดฮิต
 // คืน 'none' เฉพาะเมื่อไม่มีเสียงไหนคล้ายเลย (คะแนน 0)
 
@@ -19,6 +20,9 @@ const { phoneticKey } = require('./normalize')
 
 const HIGH_CONFIDENCE = 0.85
 const LOW_CONFIDENCE = 0.6
+// ท่าออกกำลังกาย (Essential 15): คำที่ไม่ใช่ท่าในแอปคล้ายท่าใดท่าหนึ่งได้ราว 0.6-0.75 (เช่น "เลกเพรส" ~ Bench Press 0.75)
+// จึงต้องถึง 0.78 ถึงจะนับเป็นท่ามาตรฐาน ; คำที่ฟังผิดของท่าจริงได้ >= 0.8 (เช่น "เดทลิบ" -> Deadlift)
+const EXERCISE_MIN_SCORE = 0.78
 // คำสั้น (<= 3 เสียง) แก้ 1 ตัวก็กลายเป็นอีกคำได้ง่าย จึงต้องคล้ายมากกว่า
 const SHORT_KEY_LENGTH = 3
 const SHORT_KEY_MIN_SCORE = 0.75
@@ -55,7 +59,7 @@ function createMatcher(entries) {
     keys: [...new Set([entry.name, ...entry.aliases].map(phoneticKey).filter(Boolean))],
   }))
 
-  return function match(rawName, { force = false } = {}) {
+  return function match(rawName, { force = false, minScore: minOverride = null } = {}) {
     const query = phoneticKey(rawName)
     if (!query) return { name: null, entry: null, score: 0, match: 'none' }
 
@@ -75,7 +79,8 @@ function createMatcher(entries) {
       }
     }
 
-    const minScore = query.length <= SHORT_KEY_LENGTH ? Math.max(LOW_CONFIDENCE, SHORT_KEY_MIN_SCORE) : LOW_CONFIDENCE
+    const baseMin = minOverride ?? LOW_CONFIDENCE
+    const minScore = query.length <= SHORT_KEY_LENGTH ? Math.max(baseMin, SHORT_KEY_MIN_SCORE) : baseMin
     // ไม่มั่นใจ และมีชื่ออื่นใกล้พอ ๆ กัน หรือคำที่พูดเป็นแค่ส่วนหนึ่งของหลายชื่อ
     // ("press" อยู่ในทุกท่า Press) = เดาสุ่ม จึงไม่เลือก
     const ambiguous =
@@ -87,4 +92,4 @@ function createMatcher(entries) {
   }
 }
 
-module.exports = { createMatcher, levenshtein, similarity, HIGH_CONFIDENCE, LOW_CONFIDENCE }
+module.exports = { createMatcher, levenshtein, similarity, HIGH_CONFIDENCE, LOW_CONFIDENCE, EXERCISE_MIN_SCORE }

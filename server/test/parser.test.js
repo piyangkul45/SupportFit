@@ -7,6 +7,7 @@ const { phoneticKey, parseNumber } = require('../parser/normalize')
 const { EXERCISES } = require('../parser/dictionary')
 
 const CANONICAL_EXERCISES = new Set(EXERCISES.map((exercise) => exercise.name))
+const { ESSENTIAL_EXERCISES } = require('../programs/essentials')
 
 // ตรวจเฉพาะ field ที่ระบุใน expected
 function expectParsed(text, expected) {
@@ -32,11 +33,14 @@ describe('exercise synonyms (Thai mispronunciations -> canonical)', () => {
     ['เดดลิฟต์ 120 กิโล 5 ครั้ง', 'Deadlift'],
     ['เดทลิฟ 120 กิโล 5 ครั้ง', 'Deadlift'],
     ['dead lift 120 kg 5 reps', 'Deadlift'],
-    ['ลาตดึงหลัง 50 กิโล 12 ครั้ง', 'Lat Pulldown'],
-    ['แลตพูลดาวน์ 50 กิโล 12 ครั้ง', 'Lat Pulldown'],
-    ['lat pull 50 kg 12 reps', 'Lat Pulldown'],
-    ['อกเคเบิล 15 กิโล 12 ครั้ง', 'Cable Fly'],
-    ['เคเบิลฟลาย 15 กิโล 12 ครั้ง', 'Cable Fly'],
+    ['กระโดดตบ 30 ครั้ง', 'Jumping Jacks'],
+    ['jumping jacks 30 reps', 'Jumping Jacks'],
+    ['ไฮนีส์ 40 ครั้ง', 'High Knees'],
+    ['ซิทอัพ 20 ครั้ง 3 เซต', 'Sit Up'],
+    ['กลูทบริดจ์ 15 ครั้ง 3 เซต', 'Glute Bridge'],
+    ['ครันช์ 20 ครั้ง', 'Crunch'],
+    ['ลันจ์ 10 กิโล 12 ครั้ง', 'Lunge'],
+    ['พุดอับ 20 ครั้ง', 'Push Up'],
   ]
   for (const [text, name] of cases) {
     test(text, () => expectParsed(text, { type: 'workout', exercise_name: name, match_type: 'exact' }))
@@ -49,9 +53,6 @@ describe('Thai-accented arm and body exercises', () => {
 
   const cases = [
     ...['ใบเสด', 'ไบเสบ', 'ไบเซป', 'ไบเซ็ป', 'ไบเสป', 'baised'].map((name) => [name, 'Bicep Curl']),
-    ...['ไตรเสด', 'ไตรเซป', 'ไตรเสบ'].map((name) => [name, 'Tricep Extension']),
-    ...['โชลเดอร์', 'โชวเดอร์', 'เชาลเดอร์'].map((name) => [name, 'Shoulder Press']),
-    ...['เลกเพรส', 'เล็กเพรส', 'เลกเพรซ'].map((name) => [name, 'Leg Press']),
   ]
   for (const [spoken, name] of cases) {
     test(`${spoken} -> ${name}`, () =>
@@ -62,13 +63,20 @@ describe('Thai-accented arm and body exercises', () => {
   const unlisted = [
     ['ใบเส็ดเคิล 10 กิโล 12 ครั้ง', 'Bicep Curl'],
     ['baisep curl 10 kg 12 reps', 'Bicep Curl'],
-    ['โชวเด้อเพรด 20 กิโล 10 ครั้ง', 'Shoulder Press'],
-    ['เล็กเพด 100 กิโล 10 ครั้ง', 'Leg Press'],
   ]
   for (const [text, name] of unlisted) {
     test(`unlisted variant: ${text}`, () => {
       const result = expectParsed(text, { exercise_name: name })
       assert.notEqual(result.match_type, 'none')
+    })
+  }
+
+  // ท่าที่ไม่อยู่ใน Essential 15 ต้องไม่ถูกเดาเป็นท่าอื่น (เดิม "เลกเพรส" -> Bench Press, "แลตพูลดาวน์" -> Glute Bridge)
+  const notEssential = ['ไตรเซป', 'โชลเดอร์', 'เลกเพรส', 'แลตพูลดาวน์', 'เคเบิลฟลาย']
+  for (const spoken of notEssential) {
+    test(`${spoken} is kept as spoken, not guessed as another exercise`, () => {
+      const result = expectParsed(`${spoken} 20 กิโล 10 ครั้ง`, { type: 'workout', exercise_name: spoken, match_type: 'none', weight_kg: 20, reps: 10 })
+      assert.ok(!CANONICAL_EXERCISES.has(result.exercise_name))
     })
   }
 })
@@ -78,9 +86,10 @@ describe('fuzzy matching (variants not in the dictionary)', () => {
     ['สะควัท 60 กิโล 5 ครั้ง', 'Squat'], // ะ + ด/ต/ท สลับกัน
     ['เดธลิฟท์ 100 กิโล 5 ครั้ง', 'Deadlift'],
     ['เบ็นเพรด 70 กิโล 10 ครั้ง', 'Bench Press'], // STT ถอดเสียงท้ายผิด
-    ['แลดพูลดาว 40 กิโล 12 ครั้ง', 'Lat Pulldown'],
+    ['เดทลิบ 100 กิโล 5 ครั้ง', 'Deadlift'],
+    ['กระโดตบ 30 ครั้ง', 'Jumping Jacks'],
     ['พุซอั๊บ 20 ครั้ง', 'Push Up'],
-    ['ฟรอนต์สควอท 50 กิโล 5 ครั้ง', 'Front Squat'], // alias ยาวกว่าต้องชนะ Squat
+    ['ฟรอนต์สควอท 50 กิโล 5 ครั้ง', 'Squat'], // ไม่มี Front Squat ใน Essential 15 -> เป็นท่า Squat
     ['บาร์เบลสควอทหนัก 100 กิโล 3 ครั้ง', 'Squat'], // มีคำอื่นติดมา
   ]
   for (const [text, name] of cases) {
@@ -95,20 +104,20 @@ describe('fuzzy matching (variants not in the dictionary)', () => {
     assert.ok(['exact', 'fuzzy'].includes(result.match_type))
   })
 
-  test('unrelated name is forced to the nearest canonical exercise, keeping what was heard', () => {
-    const result = expectParsed('ท่าพิเศษของโค้ชโบ๊ท 10 ครั้ง', { type: 'workout', match_type: 'fuzzy' })
-    assert.ok(CANONICAL_EXERCISES.has(result.exercise_name), result.exercise_name)
-    assert.match(result.spoken_name, /พิเศษของโค้ชโบ๊ท/)
-    assert.ok(result.confidence < 0.6)
+  test('unrelated name is kept as what was heard (custom exercise), not forced to an essential', () => {
+    const result = expectParsed('ท่าพิเศษของโค้ชโบ๊ท 10 ครั้ง', { type: 'workout', match_type: 'none', reps: 10 })
+    assert.ok(!CANONICAL_EXERCISES.has(result.exercise_name), result.exercise_name)
+    assert.match(result.exercise_name, /พิเศษของโค้ชโบ๊ท/)
   })
 
-  test('ambiguous partial name still resolves to a canonical exercise', () => {
-    const result = expectParsed('press 50 kg 10 reps', { match_type: 'fuzzy', weight_kg: 50, reps: 10 })
-    assert.ok(CANONICAL_EXERCISES.has(result.exercise_name), result.exercise_name)
+  test('ambiguous partial name ("press" = Bench or Overhead) is not guessed', () => {
+    const result = expectParsed('press 50 kg 10 reps', { match_type: 'none', weight_kg: 50, reps: 10 })
+    assert.ok(!CANONICAL_EXERCISES.has(result.exercise_name), result.exercise_name)
   })
 
-  test('verbs that are part of an exercise name are kept ("ยกขา" = Leg Raise)', () => {
-    expectParsed('ยกขา 20 ครั้ง 3 เซต', { exercise_name: 'Leg Raise' })
+  test('verbs that are part of an exercise name are kept ("ยกเข่าสูง" = High Knees, "ยกสะโพก" = Glute Bridge)', () => {
+    expectParsed('ยกเข่าสูง 30 ครั้ง', { exercise_name: 'High Knees' })
+    expectParsed('ยกสะโพก 15 ครั้ง 3 เซต', { exercise_name: 'Glute Bridge' })
     expectParsed('เล่นสควอท 60 กิโล 5 ครั้ง', { exercise_name: 'Squat' })
   })
 })
@@ -131,7 +140,7 @@ describe('units and casual Thai quantities', () => {
   test('fillers and polite particles are ignored', () =>
     expectParsed('เอ่อ บันทึก สควอท 60 กิโล 5 ครั้งครับ', { exercise_name: 'Squat', weight_kg: 60, reps: 5 }))
   test('"ทีบาร์โรว์" is not read as reps', () =>
-    expectParsed('ทีบาร์โรว์ 40 กิโล 10 ครั้ง', { exercise_name: 'T-Bar Row', reps: 10 }))
+    expectParsed('ทีบาร์โรว์ 40 กิโล 10 ครั้ง', { weight_kg: 40, reps: 10 }))
   test('bodyweight exercise without weight', () =>
     expectParsed('วิดพื้น 20 ครั้ง', { exercise_name: 'Push Up', weight_kg: null, reps: 20 }))
 })
@@ -196,5 +205,8 @@ describe('helpers', () => {
     assert.equal(phoneticKey('สะควอต'), phoneticKey('สควอท'))
     assert.equal(phoneticKey('Dead Lift'), phoneticKey('deadlift'))
   })
-  test('dictionary loads the full exercise database', () => assert.ok(EXERCISES.length > 900))
+  test('dictionary holds exactly the Essential 15', () => {
+    assert.equal(EXERCISES.length, 15)
+    assert.deepEqual(EXERCISES.map((exercise) => exercise.name).sort(), [...ESSENTIAL_EXERCISES].sort())
+  })
 })

@@ -39,7 +39,7 @@ const MEALS = [
 
 // หมุนเวียนตามวัน [ชื่อท่า, น้ำหนัก, ครั้ง, เซต, แคลอรี]
 const WORKOUT_DAYS = [
-  [['Squat', 70, 8, 4, 28], ['Leg Press', 110, 10, 3, 21]],
+  [['Squat', 70, 8, 4, 28], ['Lunge', 20, 10, 3, 14]],
   [['Bench Press', 55, 8, 4, 24], ['Overhead Press', 32.5, 10, 3, 18]],
   [['Deadlift', 90, 5, 4, 28], ['Barbell Row', 50, 10, 3, 21]],
 ]

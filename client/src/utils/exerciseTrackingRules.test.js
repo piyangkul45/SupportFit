@@ -399,3 +399,17 @@ test('lunge: split-stance knee from ~160° down to 90° counts', () => {
   const tracker = createExerciseTracker(configOf('Lunge'))
   assert.equal(play(tracker, (knee) => squatPose({ knee }), [162, 90, 162]).correctReps, 1)
 })
+
+test('category tabs: Strength 12 (incl. Push Up, Plank, Sit Up, Crunch), Cardio 2, Street Workout 2 (Pull Up, Push Up)', async () => {
+  const { searchExercises, inCategory } = await import('./exerciseCatalog.js')
+  const names = (category) => searchExercises('', category).map((exercise) => exercise.name).sort()
+  assert.deepEqual(names('strength'), [
+    'Barbell Row', 'Bench Press', 'Bicep Curl', 'Crunch', 'Deadlift', 'Glute Bridge', 'Lunge', 'Overhead Press', 'Plank', 'Push Up', 'Sit Up', 'Squat',
+  ])
+  assert.deepEqual(names('cardio'), ['High Knees', 'Jumping Jacks'])
+  assert.deepEqual(names('street'), ['Pull Up', 'Push Up'])
+  assert.ok(inCategory(findExercise('Push Up'), 'street'))
+  assert.equal(findExercise('Chin Up'), null)
+  // ค้นหาข้ามหมวด: ท่าในแท็บปัจจุบันขึ้นก่อน
+  assert.equal(searchExercises('pu', 'street')[0].name, 'Push Up')
+})

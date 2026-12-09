@@ -10,7 +10,7 @@
 // ผลลัพธ์รูปเดียวกับ parseCommand + source: 'local' | 'gemini' (match_type 'ai' เมื่อชื่อท่ามาจาก Gemini)
 
 const { parseCommand } = require('./index')
-const { createMatcher } = require('./matcher')
+const { createMatcher, EXERCISE_MIN_SCORE } = require('./matcher')
 const { EXERCISES } = require('./dictionary')
 const { toTitleCase } = require('./normalize')
 const { createGeminiParser } = require('./gemini')
@@ -33,7 +33,8 @@ function isComplete(result) {
 
 function mergeGemini(local, ai) {
   const keepLocalName = local?.type === 'workout' && KNOWN_NAME_MATCHES.has(local.match_type)
-  const match = matchExercise(ai.exercise)
+  // ชื่อจาก Gemini ที่ไม่ใช่ท่าใน Essential 15 เก็บตามที่ AI ตอบ ไม่เดาเป็นท่าที่ใกล้ที่สุด
+  const match = matchExercise(ai.exercise, { minScore: EXERCISE_MIN_SCORE })
   return {
     type: 'workout',
     exercise_name: keepLocalName ? local.exercise_name : match.name || toTitleCase(ai.exercise),

@@ -10,7 +10,7 @@
 // คืน null เมื่อแยกความหมายไม่ได้
 
 const { NUMBER_SOURCE: N, parseNumber, cleanText, toTitleCase } = require('./normalize')
-const { createMatcher } = require('./matcher')
+const { createMatcher, EXERCISE_MIN_SCORE } = require('./matcher')
 const { EXERCISES, FOODS } = require('./dictionary')
 
 const matchExercise = createMatcher(EXERCISES)
@@ -114,8 +114,9 @@ function emptyResult() {
   }
 }
 
-// มีตัวเลขท่าออกกำลังกายแล้ว = ผู้ใช้กำลังบันทึกท่าแน่ ๆ จึงบังคับเป็นชื่อท่ามาตรฐานที่ใกล้ที่สุด
-// แทนการเก็บคำที่ฟังผิด ("ใบเสด") ผู้ใช้เห็นคำที่ได้ยินใน preview (match_type 'fuzzy') และแก้ทีหลังได้
+// ชื่อท่าใกล้ท่ามาตรฐาน (Essential 15) พอ = ใช้ชื่อมาตรฐาน (คำที่ฟังผิดบ่อยอยู่ใน EXERCISE_SYNONYMS)
+// ไม่ใกล้ท่าไหนพอ = เก็บชื่อที่พูดมาเป็นท่าที่พิมพ์เอง ไม่บังคับเป็นท่าที่ใกล้ที่สุด
+// (มีแค่ 15 ท่า การบังคับจะทำให้ "Lat Pulldown" กลายเป็น "Glute Bridge" ได้)
 // exerciseHint: ท่าที่ผู้ใช้เลือกไว้ (ตารางฝึกวันนี้) ใช้เมื่อพูดแค่ตัวเลขโดยไม่บอกชื่อท่า
 // รับเฉพาะชื่อมาตรฐานในฐานข้อมูล ชื่ออื่นไม่สนใจ (กันการบันทึกชื่อแปลก ๆ ผ่าน hint)
 function buildWorkout(name, { weight, reps, sets }, exerciseHint) {
@@ -134,7 +135,7 @@ function buildWorkout(name, { weight, reps, sets }, exerciseHint) {
     }
   }
 
-  const match = matchBest(matchExercise, name, WORKOUT_VERBS_RE, { force: true })
+  const match = matchBest(matchExercise, name, WORKOUT_VERBS_RE, { minScore: EXERCISE_MIN_SCORE })
   if (!match?.spoken) return null
   return {
     ...emptyResult(),

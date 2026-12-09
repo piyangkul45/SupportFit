@@ -5,7 +5,7 @@
 // - คาร์ดิโอ: ใช้เวลาที่กรอก ถ้าเป็นวิ่ง/เดินและกรอกระยะทาง ใช้ kcalPerKgKm × น้ำหนักตัว × ระยะทาง แทน
 // ไม่ได้กรอกน้ำหนักตัวใน Profile = ใช้ 70 กก.
 
-import { DEFAULT_MET, findActivity } from './exerciseCatalog'
+import { DEFAULT_MET, findExercise } from './exerciseCatalog'
 
 const MINUTES_PER_SET = 3
 export const DEFAULT_BODY_WEIGHT_KG = 70
@@ -35,7 +35,7 @@ export function caloriesForLog(log, bodyWeightKg) {
 
 // ข้อมูลที่ใช้คำนวณของ log (ใช้ตอนแก้ไข log แล้วคำนวณแคลอรีใหม่)
 export function logToActivity(log) {
-  const exercise = findActivity(log.exercise_name)
+  const exercise = findExercise(log.exercise_name)
   const category = log.activity_type || exercise?.category || 'strength'
   return {
     category,

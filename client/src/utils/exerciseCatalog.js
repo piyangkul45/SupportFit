@@ -14,7 +14,9 @@ export const CATEGORIES = ['strength', 'cardio', 'street']
 export const DEFAULT_MET = { strength: 5, cardio: 6, street: 6 }
 
 // Essential 15: คัดเหลือ 15 ท่าพื้นฐานหลัก ให้แอนิเมชัน 3D และกล้อง AI โฟกัสความแม่นยำ
-// orientation 'vertical' (ท่ายืน 9 ท่า) / 'horizontal' (ท่าพื้น/ท่านอน 6 ท่า) ; หมวด (category) ตรงกับ activity_type ในฐานข้อมูล
+// orientation 'vertical' (ท่ายืน 9 ท่า) / 'horizontal' (ท่าพื้น/ท่านอน 6 ท่า)
+// category = หมวดหลัก (activity_type ในฐานข้อมูล) ; tabs = แท็บหมวดที่ท่านี้แสดง (ไม่ระบุ = [category])
+//   Strength 12 ท่า (รวม Push Up, Plank, Sit Up, Crunch) / Cardio 2 ท่า / Street Workout 2 ท่า (Pull Up, Push Up)
 export const EXERCISES = [
   // ---- เวทเทรนนิ่ง ----
   { name: 'Squat', category: 'strength', met: 6, aliases: ['สควอท', 'สควอช', 'back squat', 'bodyweight squat', 'air squat'], trackingConfig: T.knee({ posture: 'upright' }) },
@@ -34,51 +36,36 @@ export const EXERCISES = [
   // วิ่งยกเข่าสูง: ความสูงเข่าเทียบสะโพก (หน่วย = ความยาวลำตัว) ยืน ~0.85 -> เข่าถึงระดับเอว <= 0.3 นับสลับซ้าย-ขวา
   { name: 'High Knees', category: 'cardio', met: 8, aliases: ['ไฮนีส์', 'วิ่งยกเข่าสูง', 'ยกเข่าสูง', 'high knee'], trackingConfig: T.cardio({ joints: ['kneeLift'], downAngle: 0.3, upAngle: 0.6, cameraAngle: 'front' }) },
 
-  // ---- สตรีทเวิร์กเอาต์ / แกนกลาง ----
-  { name: 'Push Up', category: 'street', met: 3.8, aliases: ['วิดพื้น', 'pushup', 'push-up'], trackingConfig: T.push({ posture: 'bodyLine', orientation: 'horizontal', framing: 'torso', hybrid: 'verticalDrop' }) },
-  { name: 'Pull Up', category: 'street', met: 8, aliases: ['ดึงข้อ', 'pullup', 'pull-up', 'chin up'], trackingConfig: T.pull({ cameraAngle: 'front', side: 'both', framing: 'torso' }) },
-  { name: 'Plank', category: 'street', met: 3.8, aliases: ['แพลงก์', 'แพลงค์'], trackingConfig: T.hold({ posture: 'bodyLine', orientation: 'horizontal', framing: 'torso' }) },
+  // ---- สตรีทเวิร์กเอาต์ ----
+  { name: 'Push Up', category: 'strength', tabs: ['strength', 'street'], met: 3.8, aliases: ['วิดพื้น', 'pushup', 'push-up'], trackingConfig: T.push({ posture: 'bodyLine', orientation: 'horizontal', framing: 'torso', hybrid: 'verticalDrop' }) },
+  { name: 'Pull Up', category: 'street', met: 8, aliases: ['ดึงข้อ', 'pullup', 'pull-up'], trackingConfig: T.pull({ cameraAngle: 'front', side: 'both', framing: 'torso' }) },
+
+  // ---- แกนกลาง (อยู่ในแท็บ Strength) ----
+  { name: 'Plank', category: 'strength', met: 3.8, aliases: ['แพลงก์', 'แพลงค์'], trackingConfig: T.hold({ posture: 'bodyLine', orientation: 'horizontal', framing: 'torso' }) },
   // ซิทอัพ: แนวไหล่-สะโพกเทียบแนวดิ่ง นอนราบ ~90° -> ลุกนั่ง < 35°
-  { name: 'Sit Up', category: 'street', met: 3.8, aliases: ['ซิทอัพ', 'ซิตอัพ', 'situp', 'sit-up'], trackingConfig: T.core({ joints: ['torsoTilt'], downAngle: 35, upAngle: 75, orientation: 'horizontal', framing: 'torso' }) },
+  { name: 'Sit Up', category: 'strength', met: 3.8, aliases: ['ซิทอัพ', 'ซิตอัพ', 'situp', 'sit-up'], trackingConfig: T.core({ joints: ['torsoTilt'], downAngle: 35, upAngle: 75, orientation: 'horizontal', framing: 'torso' }) },
   // ครันช์: ยกสะบักพ้นพื้น แนวไหล่-สะโพกจาก ~90° (นอน) -> < 72° (ม้วนตัว) ; เอวยังแนบพื้น
-  { name: 'Crunch', category: 'street', met: 3.8, aliases: ['ครันช์', 'ครั้นช์', 'crunches'], trackingConfig: T.core({ joints: ['torsoTilt'], downAngle: 72, upAngle: 82, orientation: 'horizontal', framing: 'torso' }) },
+  { name: 'Crunch', category: 'strength', met: 3.8, aliases: ['ครันช์', 'ครั้นช์', 'crunches'], trackingConfig: T.core({ joints: ['torsoTilt'], downAngle: 72, upAngle: 82, orientation: 'horizontal', framing: 'torso' }) },
 ]
 
-// ท่าที่เลิกแสดงในแอป (ก่อน Essential 15) เก็บแค่ MET ไว้คำนวณแคลอรีของ log เก่าที่ไม่มี calories_burned
-const RETIRED_EXERCISES = [
-  ['Romanian Deadlift', 'strength', 6], ['Leg Press', 'strength', 5], ['Lat Pulldown', 'strength', 3.5],
-  ['Incline Bench Press', 'strength', 5], ['Dumbbell Bench Press', 'strength', 5], ['Hip Thrust', 'strength', 5],
-  ['Tricep Pushdown', 'strength', 3.5], ['Lateral Raise', 'strength', 3.5], ['Leg Extension', 'strength', 3.5],
-  ['Leg Curl', 'strength', 3.5], ['Cable Fly', 'strength', 3.5], ['Clean and Jerk', 'strength', 6], ['Kettlebell Swing', 'strength', 9.8],
-  ['Running', 'cardio', 9.8, 1], ['Treadmill Running', 'cardio', 9, 1], ['Walking', 'cardio', 3.5, 0.5], ['Hiking', 'cardio', 6],
-  ['Cycling', 'cardio', 7.5], ['Stationary Bike', 'cardio', 6.8], ['Swimming', 'cardio', 7], ['Rowing Machine', 'cardio', 7],
-  ['Elliptical', 'cardio', 5], ['Stair Climber', 'cardio', 9], ['Jump Rope', 'cardio', 11.8], ['HIIT', 'cardio', 8],
-  ['Boxing', 'cardio', 7.8], ['Badminton', 'cardio', 5.5], ['Football', 'cardio', 7], ['Basketball', 'cardio', 6.5],
-  ['Dancing', 'cardio', 5], ['Yoga', 'cardio', 2.5],
-  ['Chin Up', 'street', 8], ['Dips', 'street', 8], ['Muscle Up', 'street', 8], ['Inverted Row', 'street', 3.8],
-  ['Handstand Push Up', 'street', 8], ['Pistol Squat', 'street', 5], ['Bodyweight Squat', 'street', 5], ['Jump Squat', 'street', 8],
-  ['Burpee', 'street', 8], ['Mountain Climber', 'street', 8], ['Hanging Leg Raise', 'street', 3.8],
-].map(([name, category, met, kcalPerKgKm]) => ({ name, category, met, ...(kcalPerKgKm ? { kcalPerKgKm } : {}) }))
 
 const normalize = (text) => String(text || '').trim().toLowerCase()
 const BY_NAME = new Map(EXERCISES.map((exercise) => [normalize(exercise.name), exercise]))
-const RETIRED_BY_NAME = new Map(RETIRED_EXERCISES.map((exercise) => [normalize(exercise.name), exercise]))
 
 // หาท่าจากชื่อที่บันทึกไว้ (ใช้กับ log เก่าที่ไม่มี activity_type / calories_burned)
 export function findExercise(name) {
   return BY_NAME.get(normalize(name)) || null
 }
 
-// ท่าที่ใช้คำนวณแคลอรี: ท่าปัจจุบัน หรือท่าที่เลิกแสดงแล้ว (log เก่า) -> { name, category, met, kcalPerKgKm? } ; ไม่รู้จัก -> null
-export function findActivity(name) {
-  return findExercise(name) || RETIRED_BY_NAME.get(normalize(name)) || null
-}
+
+// ท่านี้แสดงในแท็บหมวดนี้หรือไม่
+export const inCategory = (exercise, category) => (exercise.tabs || [exercise.category]).includes(category)
 
 // พิมพ์ค้นหา = ค้นทุกหมวด (ชื่อหรือ alias) ไม่พิมพ์ = แสดงท่าทั้งหมดของหมวดที่เลือก
 export function searchExercises(query, category) {
   const q = normalize(query)
-  if (!q) return EXERCISES.filter((exercise) => exercise.category === category)
+  if (!q) return EXERCISES.filter((exercise) => inCategory(exercise, category))
   return EXERCISES.filter(
     (exercise) => normalize(exercise.name).includes(q) || exercise.aliases.some((alias) => normalize(alias).includes(q))
-  ).sort((a, b) => (a.category === category ? 0 : 1) - (b.category === category ? 0 : 1))
+  ).sort((a, b) => (inCategory(a, category) ? 0 : 1) - (inCategory(b, category) ? 0 : 1))
 }
