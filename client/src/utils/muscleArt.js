@@ -1,4 +1,4 @@
-// ภาพหุ่นกล้ามเนื้อของการ์ดหมวด (Exercise Library: MuscleCategorySelector, AI Planner Chat: BodyPartFilter)
+// ภาพหุ่นกล้ามเนื้อของการ์ดหมวด (Exercise Library: MuscleCategorySelector, AI Partner Chat: BodyPartFilter)
 //
 // ชุดปัจจุบัน: public/muscles/<key>.webp เรนเดอร์จากร่างนักกีฬา 3D ของแอป (scripts/build-muscle-icons.mjs)
 //   720×540 (4:3) พื้นโปร่งใส ครอปชิดตัวตามหมวด จึงต้องจางขอบด้วย mask ให้กลืนกับพื้นการ์ด

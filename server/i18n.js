@@ -115,7 +115,7 @@ const MESSAGES = {
     },
     coach: {
       messageRequired: 'Please enter a message',
-      unavailable: 'AI Planner Chat is not configured. Set GEMINI_API_KEY in server/.env',
+      unavailable: 'AI Partner Chat is not configured. Set GEMINI_API_KEY in server/.env',
       timeout: 'The coach took too long to answer. Please try again in a moment.',
       busy: 'The AI service is busy right now. Please try again in a moment.',
       failed: 'The coach could not answer right now. Please try again.',
@@ -267,7 +267,7 @@ const MESSAGES = {
     },
     coach: {
       messageRequired: 'กรุณาพิมพ์ข้อความ',
-      unavailable: 'ยังไม่ได้ตั้งค่าแชทวางแผน AI (AI Planner Chat) กรุณาใส่ GEMINI_API_KEY ใน server/.env',
+      unavailable: 'ยังไม่ได้ตั้งค่าแชทวางแผน AI (AI Partner Chat) กรุณาใส่ GEMINI_API_KEY ใน server/.env',
       timeout: 'โค้ชใช้เวลาตอบนานเกินไป กรุณาลองใหม่อีกครั้งในอีกสักครู่',
       busy: 'ตอนนี้มีผู้ใช้ AI จำนวนมาก กรุณาลองใหม่อีกครั้งในอีกสักครู่',
       failed: 'โค้ชตอบไม่สำเร็จ กรุณาลองใหม่อีกครั้ง',

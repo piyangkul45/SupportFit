@@ -26,7 +26,7 @@
     "programs": "Programs",
     "nutrition": "Nutrition",
     "analytics": "Analytics",
-    "coach": "AI Planner Chat",
+    "coach": "AI Partner Chat",
     "community": "Community",
     "label": "Main navigation"
   },
@@ -85,14 +85,14 @@
   },
 
   "coach": {
-    "title": "SupportFit AI Planner Chat",
+    "title": "SupportFit AI Partner Chat",
     "status": {
       "online": "Ready · tailored to your goals",
       "thinking": "Thinking…",
       "listening": "Listening…"
     },
     "welcome": {
-      "title": "Ask AI Planner Chat anything",
+      "title": "Ask AI Partner Chat anything",
       "body": "Training, meals and recovery advice based on your weight, BMR/TDEE and goal."
     },
     "prompts": {
