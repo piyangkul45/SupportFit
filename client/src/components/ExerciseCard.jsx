@@ -43,7 +43,7 @@ export default memo(function ExerciseCard({ exercise, anatomy, media, active, ca
       className={`group flex flex-col overflow-hidden rounded-2xl border text-left transition-[border-color,background-color,transform,box-shadow] duration-200 hover:-translate-y-0.5 active:scale-[0.98] ${
         active
           ? 'border-emerald-400/60 bg-emerald-400/10 shadow-[0_0_20px_-8px_rgba(16,185,129,0.9)]'
-          : 'border-white/10 bg-white/[0.04] hover:border-white/25 hover:shadow-[0_10px_24px_-14px_rgba(0,0,0,0.9)]'
+          : 'border-white/10 bg-white/[0.04] hover:border-emerald-400/45 hover:shadow-[0_0_18px_-6px_rgba(16,185,129,0.55)]'
       }`}
     >
       {/* ภาพแนวตั้ง 3:4 พื้น #0e1a24 เท่าพื้นวิดีโอหุ่น 3D (ขอบวิดีโอจางด้วย mask จึงกลืนเป็นเนื้อเดียวกับการ์ด) */}
@@ -55,7 +55,7 @@ export default memo(function ExerciseCard({ exercise, anatomy, media, active, ca
             label={t('exerciseLibrary.previewAlt', { name: exercise.name })}
             onPlayingChange={setPlaying}
             onUnavailable={() => setUnavailable(true)}
-            className={`absolute inset-0 h-full w-full object-cover transition-[filter] duration-300 ${playing ? 'mannequin-active' : ''}`}
+            className={`absolute inset-0 h-full w-full object-cover transition-[filter,transform] duration-500 ease-out group-hover:scale-105 ${playing ? 'mannequin-active' : ''}`}
           />
         ) : (
           // โหลดสื่อไม่ได้เลย (ไม่ควรเกิด: ทุกท่ามีคลิป) -> ไอคอนกลาง ไม่ใช้หุ่นอนาโตมีนิ่ง
@@ -64,6 +64,9 @@ export default memo(function ExerciseCard({ exercise, anatomy, media, active, ca
           </span>
         )}
 
+        {/* เงาไล่สีเข้มจากขอบล่าง: พื้นใต้เท้าหุ่นกลืนกับส่วนชื่อท่าด้านล่าง + ป้าย "ดูท่า" อ่านชัด */}
+        <span aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-1/3 bg-gradient-to-t from-[#0e1a24] via-[#0e1a24]/50 to-transparent" />
+
         {active && (
           <span className="absolute right-1.5 top-1.5 flex h-6 w-6 items-center justify-center rounded-full bg-emerald-500 text-white shadow-lg">
             <Check className="h-3.5 w-3.5" aria-hidden />
@@ -71,7 +74,7 @@ export default memo(function ExerciseCard({ exercise, anatomy, media, active, ca
         )}
         {/* ป้าย "► ดูท่า" แสดงเหมือนกันทุกการ์ด (กดที่ใดบนการ์ดก็เปิดคลิปขยาย) */}
         <span
-          className="absolute bottom-1.5 right-1.5 flex items-center gap-1 rounded-full bg-black/70 px-2 py-0.5 text-[10px] font-semibold text-white ring-1 ring-white/15 backdrop-blur-sm transition-colors duration-200 group-hover:bg-orange-500/90"
+          className="absolute bottom-1.5 right-1.5 flex items-center gap-1 rounded-full bg-black/70 px-2 py-0.5 text-[10px] font-semibold text-white ring-1 ring-white/15 backdrop-blur-sm transition-colors duration-200 group-hover:bg-emerald-500/90"
           aria-hidden
         >
           <Play className="h-2.5 w-2.5 fill-current" />

@@ -3,29 +3,30 @@ import { useTranslation } from 'react-i18next'
 import { motion } from 'framer-motion'
 import { exercisesForBodyPart } from '../utils/exerciseAnatomy'
 import { EXERCISES } from '../utils/exerciseCatalog'
+import { MUSCLE_ART_KEYS, MUSCLE_ART_SIZE, muscleArtSrc, muscleArtStyle } from '../utils/muscleArt'
 
 // การ์ดภาพเรนเดอร์ร่างนักกีฬา 3D (โมเดลของแอปเอง: public/muscles/<key>.webp สร้างด้วย scripts/build-muscle-icons.mjs)
-// ร่างกล้ามเนื้อทึบสีเทาเงินด้าน (#8e9aa6) ไม่มีกระดูก ลายเส้นใยชัด พังผืดขาวนวล มัดเป้าหมายส้มอิฐ (#d9532f) ; ภาพพื้นโปร่งใส 720×540 (4:3) ซูมเฉพาะส่วน
+// ร่างกล้ามเนื้อสีเทาเงิน มัดเป้าหมายส้มอิฐ ; ภาพพื้นโปร่งใส 720×540 (4:3) ครอปชิดตัว
+// การจัดภาพ (fit / position / zoom / จางขอบ) ของแต่ละหมวดอยู่ใน utils/muscleArt.js
 // "ทั้งหมด" = ร่างเต็มตัวด้านหน้า + หลังคู่กัน
-// มือถือ 3 คอลัมน์: "ทั้งหมด" กว้าง 2 ช่อง (สูงเท่าการ์ดอื่นในแถว) ให้ 8 การ์ดเต็ม 3 แถวพอดี ; ภาพ object-contain ทุกใบ = สัดส่วนเท่ากัน
-const CARDS = ['all', 'chest', 'back', 'shoulders', 'arms', 'core', 'glutes', 'legs'].map((key) => ({ key, img: `/muscles/${key}.webp` }))
+// มือถือ 3 คอลัมน์: "ทั้งหมด" กว้าง 2 ช่อง (สูงเท่าการ์ดอื่นในแถว) ให้ 8 การ์ดเต็ม 3 แถวพอดี
 
-// พื้นการ์ดสีเรียบ #0e1a24 (slate blue dark) ผืนเดียวกับพื้นภาพ ไม่มีแสงหรือวงแสงประกอบ
+// พื้นการ์ดสีเรียบ #0e1a24 ผืนเดียวกับพื้นวิดีโอหุ่น 3D ไม่มีวงแสงประกอบ
 const CARD_BG = 'bg-[#0e1a24]'
 
-// Muscle Picker แบบการ์ดรูปภาพ Anatomy (ขอบมน พื้นเข้ม) อยู่บนสุดของ Exercise Library
-// การ์ดที่เลือก = ขอบเรืองแสงสีส้ม 2px (#f97316) ; ป้ายจำนวนท่าโทนเข้มมุมขวาล่าง ; ชื่อหมวดตัวหนาสีขาว ; hover/แตะ = ซูมภาพ 1.03
+// Muscle Picker แบบการ์ดรูปภาพ อยู่บนสุดของ Exercise Library
+// การ์ดที่เลือก = ขอบเขียว Emerald เรืองแสง ; hover = ภาพซูม 1.05 + ขอบเขียวจาง ; ชื่อหมวดตัวหนาสีขาวบนเงาไล่จากขอบล่าง
 // value: key ใน BODY_PARTS หรือ null (= ทั้งหมด) ; onChange(key) เรียกทันทีเมื่อกด -> รายการท่ากรองทันที
 export default memo(function MuscleCategorySelector({ value, onChange, className = '' }) {
   const { t } = useTranslation()
   const counts = useMemo(
-    () => Object.fromEntries(CARDS.map(({ key }) => [key, key === 'all' ? EXERCISES.length : exercisesForBodyPart(key).length])),
+    () => Object.fromEntries(MUSCLE_ART_KEYS.map((key) => [key, key === 'all' ? EXERCISES.length : exercisesForBodyPart(key).length])),
     []
   )
 
   return (
     <div role="radiogroup" aria-label={t('anatomy.filterLabel')} className={`grid grid-cols-3 gap-2 sm:grid-cols-4 ${className}`}>
-      {CARDS.map(({ key, img }) => {
+      {MUSCLE_ART_KEYS.map((key) => {
         const active = (value || 'all') === key
         return (
           <button
@@ -34,34 +35,37 @@ export default memo(function MuscleCategorySelector({ value, onChange, className
             role="radio"
             aria-checked={active}
             onClick={() => onChange(key === 'all' ? null : key)}
-            className={`group relative overflow-hidden rounded-2xl border-2 ${key === 'all' ? 'col-span-2 min-h-full sm:col-span-1 sm:aspect-[4/3]' : 'aspect-[4/3]'} text-left outline-none transition-[border-color,box-shadow] duration-200 focus-visible:ring-2 focus-visible:ring-orange-300/70 ${CARD_BG} ${
+            className={`group relative overflow-hidden rounded-2xl border-2 ${key === 'all' ? 'col-span-2 min-h-full sm:col-span-1 sm:aspect-[4/3]' : 'aspect-[4/3]'} text-left outline-none transition-[border-color,box-shadow] duration-300 focus-visible:ring-2 focus-visible:ring-emerald-300/70 ${CARD_BG} ${
               active
-                ? 'border-orange-500 shadow-[0_0_18px_-2px_rgba(249,115,22,0.75)]'
-                : 'border-white/10 hover:border-orange-500/50 active:border-orange-500/60'
+                ? 'border-emerald-400 shadow-[0_0_20px_-2px_rgba(16,185,129,0.6)]'
+                : 'border-white/10 hover:border-emerald-400/50 hover:shadow-[0_0_16px_-4px_rgba(16,185,129,0.45)] active:border-emerald-400/60'
             }`}
           >
-            {/* ภาพซูมเบา ๆ 1.03 เมื่อชี้/แตะ */}
-            <span className="absolute inset-0 transition-transform duration-300 ease-out group-hover:scale-[1.03] group-active:scale-[1.03]">
+            {/* ภาพซูม 1.05 เมื่อชี้/แตะ (zoom ประจำหมวดอยู่ที่ <img> จึงไม่ทับกัน) */}
+            <span className="absolute inset-0 transition-transform duration-500 ease-out group-hover:scale-105 group-active:scale-105">
               <img
-                src={img}
+                src={muscleArtSrc(key)}
                 alt=""
-                width={720}
-                height={540}
+                width={MUSCLE_ART_SIZE.width}
+                height={MUSCLE_ART_SIZE.height}
                 loading="lazy"
                 decoding="async"
                 draggable={false}
-                className={`h-full w-full select-none object-contain transition-[filter] duration-300 ${
-                  active ? 'brightness-110 saturate-[1.12]' : 'brightness-95'
+                style={muscleArtStyle(key)}
+                className={`h-full w-full select-none transition-[filter] duration-300 ${
+                  active
+                    ? 'brightness-105 contrast-110 saturate-110'
+                    : 'brightness-[0.88] contrast-[1.06] group-hover:brightness-100'
                 }`}
               />
             </span>
 
-            {/* เงาไล่ด้านล่างให้อ่านชื่อหมวดชัด */}
-            <span className="pointer-events-none absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-[#0e1a24] via-[#0e1a24]/55 to-transparent" />
+            {/* เงาไล่สีเข้มจากขอบล่างขึ้นบน: กลืนขอบภาพกับพื้นการ์ด + อ่านชื่อหมวดชัด */}
+            <span className="pointer-events-none absolute inset-x-0 bottom-0 h-3/5 bg-gradient-to-t from-[#0e1a24] via-[#0e1a24]/60 to-transparent" />
             {active && (
               <motion.span
                 layoutId="muscle-card-active"
-                className="pointer-events-none absolute inset-0 rounded-[14px] bg-orange-500/[0.06]"
+                className="pointer-events-none absolute inset-0 rounded-[14px] bg-emerald-400/[0.06] ring-1 ring-inset ring-emerald-300/20"
                 transition={{ type: 'spring', stiffness: 500, damping: 38 }}
               />
             )}
@@ -71,7 +75,7 @@ export default memo(function MuscleCategorySelector({ value, onChange, className
               </span>
               <span
                 className={`shrink-0 rounded-md bg-black/60 px-1.5 text-[10px] font-bold tabular-nums leading-4 ring-1 ${
-                  active ? 'text-orange-300 ring-orange-500/60' : 'text-slate-200 ring-white/10'
+                  active ? 'text-emerald-300 ring-emerald-400/60' : 'text-slate-200 ring-white/10'
                 }`}
               >
                 {counts[key]}
