@@ -5,6 +5,7 @@ import { Bot, ChartColumn, LayoutDashboard, Salad, Trophy, Users } from 'lucide-
 import RestTimer from './components/RestTimer'
 import LogsList from './components/LogsList'
 import MacroDashboard from './components/MacroDashboard'
+import BMICard from './components/BMICard'
 import AuthPage from './components/AuthPage'
 import Header from './components/Header'
 import Programs from './pages/Programs'
@@ -119,6 +120,7 @@ const DashboardPages = memo(function DashboardPages({
   handleRestFinish,
   openEditor,
   handleDelete,
+  openProfile,
   coach,
 }) {
   return (
@@ -163,6 +165,9 @@ const DashboardPages = memo(function DashboardPages({
               </div>
 
               <div className="min-w-0 space-y-5 lg:col-span-5">
+                <motion.div variants={RISE}>
+                  <BMICard weightKg={user?.weight_kg} heightCm={user?.height_cm} onOpenProfile={openProfile} />
+                </motion.div>
                 <motion.div variants={RISE}>
                   <MacroDashboard
                     totals={totalsToday}
@@ -653,6 +658,7 @@ function Dashboard() {
           handleRestFinish={handleRestFinish}
           openEditor={openEditor}
           handleDelete={handleDelete}
+          openProfile={openProfile}
           coach={coach}
         />
       </main>

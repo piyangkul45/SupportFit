@@ -34,7 +34,7 @@ describe('user context', () => {
 
   test('includes goal, weight and energy but no name or email', () => {
     const context = buildUserContext(PROFILE)
-    for (const expected of ['เพิ่มกล้ามเนื้อ', '70 กก.', 'BMR: 1649', 'TDEE: 2556', '2800 kcal', '140 ก.']) {
+    for (const expected of ['เพิ่มกล้ามเนื้อ', '70 กก.', 'BMR: 1649', 'TDEE: 2556', 'BMI: 22.9', 'สมส่วน (ปกติ)', 'Normal', '2800 kcal', '140 ก.']) {
       assert.ok(context.includes(expected), expected)
     }
     assert.ok(!/Secret|secret/.test(context))
@@ -46,6 +46,7 @@ describe('user context', () => {
     const partial = buildUserContext({ weight_kg: 80 })
     assert.ok(partial.includes('80 กก.'))
     assert.ok(!partial.includes('BMR'))
+    assert.ok(!partial.includes('BMI'), 'no BMI without height')
   })
 })
 

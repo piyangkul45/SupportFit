@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { motion } from 'framer-motion'
 import { Activity, Beef, Calculator, Droplet, Flame, Scale, TrendingDown, TrendingUp, UserRound, Wheat, X } from 'lucide-react'
 import AnimatedNumber from './AnimatedNumber'
+import BMICard from './BMICard'
 import LanguageSwitcher from './LanguageSwitcher'
 import { ButtonLabel } from './Spinner'
 import { ACTIVITY_LEVELS, GENDERS, PROFILE_LIMITS, calculateTargets } from '../utils/macroCalculator'
@@ -293,6 +294,7 @@ export default function ProfileModal({ user, mode = 'edit', onSave, onClose }) {
 
           <div className="space-y-3 md:sticky md:top-0 md:self-start">
             <TargetsPreview targets={targets} />
+            <BMICard variant="inline" weightKg={values.weight_kg} heightCm={values.height_cm} />
 
             {error && (
               <p className="animate-shake rounded-lg border border-red-500/20 bg-red-500/10 px-3 py-2 text-sm text-red-300">

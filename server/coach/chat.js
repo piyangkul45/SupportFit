@@ -1,12 +1,13 @@
 // SupportFit AI Coach: แชตถาม-ตอบเรื่องการออกกำลังกายและโภชนาการกับ Gemini
 //
 // ประวัติการคุยเก็บฝั่ง client (ต่อ session) แล้วส่งมาทุกครั้ง server ไม่บันทึกบทสนทนา
-// บริบทส่วนตัว (BMR/TDEE, น้ำหนัก, เป้าหมาย) สร้างจากโปรไฟล์ในฐานข้อมูล ไม่รับจาก client และใส่เฉพาะตัวเลข/ค่า enum
+// บริบทส่วนตัว (BMR/TDEE, BMI, น้ำหนัก, เป้าหมาย) สร้างจากโปรไฟล์ในฐานข้อมูล ไม่รับจาก client และใส่เฉพาะตัวเลข/ค่า enum
 // API key อยู่ฝั่ง server เท่านั้น (GEMINI_API_KEY) ไม่ตั้ง = createCoachChat คืน null
 // โมเดล/การลองโมเดลสำรอง: ดู parser/geminiModels.js (ล้มเหลว -> GeminiError ที่มี reason)
 
 const { createGeminiCaller } = require('../parser/geminiModels')
 const { ESSENTIAL_EXERCISES } = require('../programs/essentials')
+const { getBMI } = require('../bmi')
 
 const MAX_MESSAGE_LENGTH = 1000
 // body JSON จำกัด 100kb (ไทย 1 ตัวอักษร = 3 ไบต์ใน UTF-8): 12 ข้อความ × 2000 ตัวอักษรไม่เกินนั้น
@@ -32,6 +33,7 @@ const SYSTEM_PROMPT = [
   'คุณคือ SupportFit AI Planner Chat (แชทวางแผน AI) ผู้ช่วยวางแผนการฝึก โค้ชออกกำลังกายและนักโภชนาการส่วนตัวในแอป SupportFit',
   'ตอบเฉพาะเรื่องการออกกำลังกาย โภชนาการ การฟื้นตัว การนอน และสุขภาพทั่วไป เรื่องอื่นให้ปฏิเสธสุภาพแล้วชวนกลับมาที่เรื่องสุขภาพ',
   'ตอบเป็นภาษาเดียวกับที่ผู้ใช้ถาม ใช้โทนเป็นกันเองแต่ตรงประเด็น',
+  'BMI ในข้อมูลผู้ใช้ใช้เกณฑ์คนเอเชีย (<18.5 น้อยกว่าเกณฑ์, 18.5-22.9 ปกติ, 23-24.9 น้ำหนักเกิน, 25-29.9 อ้วนระดับ 1, >=30 อ้วนระดับ 2) ใช้ประกอบกับ BMR/TDEE และเป้าหมาย แต่ BMI ไม่แยกมวลกล้ามเนื้อ อย่าตัดสินจาก BMI อย่างเดียว',
   'ปรับคำแนะนำให้ตรงกับข้อมูลผู้ใช้ด้านล่าง และยกตัวเลขของผู้ใช้มาอ้างอิงเมื่อเกี่ยวข้อง ถ้าข้อมูลส่วนไหนไม่มีอย่าเดา ให้แนะนำแบบทั่วไปหรือถามกลับ',
   'รูปแบบคำตอบ: Markdown อย่างง่ายเท่านั้น ใช้ bullet ขึ้นต้นด้วย "- " หรือลำดับ "1. " และ **ตัวหนา** กับคำสำคัญ/ตัวเลขสำคัญ ห้ามใช้ตารางหรือหัวข้อ #',
   'ตอบกระชับ ไม่เกินราว 200 คำ เมื่อแนะนำอาหารให้บอกแคลอรีและโปรตีนโดยประมาณ',
@@ -59,6 +61,7 @@ function buildUserContext(profile) {
   if (!profile) return 'ไม่มีข้อมูลโปรไฟล์'
   const { age, gender, height_cm, weight_kg, activity_level, fitness_goal } = profile
   const energy = calculateEnergy(profile)
+  const bmi = getBMI(weight_kg, height_cm)
   const lines = [
     fitness_goal in GOAL_LABELS && `เป้าหมาย: ${GOAL_LABELS[fitness_goal]}`,
     gender in GENDER_LABELS && `เพศ: ${GENDER_LABELS[gender]}`,
@@ -68,6 +71,7 @@ function buildUserContext(profile) {
     activity_level in ACTIVITY_LABELS && `ระดับกิจกรรม: ${ACTIVITY_LABELS[activity_level]}`,
     energy && `BMR: ${energy.bmr} kcal/วัน`,
     energy?.tdee && `TDEE: ${energy.tdee} kcal/วัน`,
+    bmi && `BMI: ${bmi.bmi.toFixed(1)} (${bmi.label.th} / ${bmi.label.en} ตามเกณฑ์คนเอเชีย)`,
     isPositive(profile.target_calories) && `เป้าหมายแคลอรี: ${profile.target_calories} kcal/วัน`,
     isPositive(profile.target_protein) && `เป้าหมายโปรตีน: ${profile.target_protein} ก./วัน`,
     isPositive(profile.target_carbs) && `เป้าหมายคาร์บ: ${profile.target_carbs} ก./วัน`,

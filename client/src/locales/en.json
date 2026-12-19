@@ -1160,5 +1160,22 @@
         "caution": "Start with low weight or speed and stop right away if anything hurts."
       }
     }
+  },
+
+  "bmi": {
+    "title": "BMI",
+    "unit": "kg/m²",
+    "categories": {
+      "underweight": "Underweight",
+      "normal": "Normal",
+      "overweight": "Overweight",
+      "obese1": "Obese Class 1",
+      "obese2": "Obese Class 2"
+    },
+    "scaleLabel": "BMI {{value}} on a scale from 15 to 35",
+    "note": "Asian BMI cut-offs. BMI does not account for muscle mass.",
+    "missing": "Add your height and weight in your profile to see your BMI.",
+    "missingInline": "Enter your height and weight to see your BMI.",
+    "openProfile": "Set up profile"
   }
 }
