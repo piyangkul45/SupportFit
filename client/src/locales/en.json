@@ -828,10 +828,15 @@
       "wristSpread": "Hand gap",
       "kneeLift": "Knee height"
     },
-    "cameraAngle": {
-      "side": "📐 Turn sideways to the camera (45–90°)",
-      "front": "📐 Face the camera",
-      "floor": "📐 Place the camera low at floor level, side-on, so your whole body is visible lying flat"
+    "views": {
+      "side": "Side view",
+      "front": "Front view",
+      "floor": "Floor side view"
+    },
+    "angleGuide": {
+      "side": "Squat: place the camera to your side so your whole body, head to feet, is in frame.",
+      "front": "High Knees: face the camera so your torso and legs are clearly visible.",
+      "floor": "Push Up: place the camera low at floor level, to your side, so your body and arms are in frame."
     },
     "framing": {
       "noBody": "No body detected. Step into full view",
@@ -1057,6 +1062,7 @@
     "credit": "SupportFit 3D athlete model. Orange-red muscles = target muscles, lighter orange = supporting muscles.",
     "select": "Choose this exercise",
     "trackWithCamera": "Count reps with AI Workout Tracker",
+    "manualOnly": "AI Workout Tracker supports Squat, High Knees and Push Up. Log this exercise manually.",
     "close": "Close",
     "tips": {
       "squat": {

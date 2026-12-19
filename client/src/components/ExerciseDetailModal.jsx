@@ -2,8 +2,9 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
 import { motion } from 'framer-motion'
-import { Camera, Check, Dumbbell, Footprints, Pause, Play, TriangleAlert, Wind, X } from 'lucide-react'
+import { Camera, Check, Dumbbell, Footprints, PenLine, Pause, Play, TriangleAlert, Wind, X } from 'lucide-react'
 import { getAnatomy } from '../utils/exerciseAnatomy'
+import { isCameraTrackable } from '../utils/exerciseCatalog'
 import { GUIDE_KEYS, MEDIA_VIEWS, getExerciseMedia, getGuidePattern } from '../utils/exerciseMedia'
 import ExerciseBadges from './ExerciseBadges'
 import { prefersReducedMotion } from '../utils/motion'
@@ -259,7 +260,7 @@ export default function ExerciseDetailModal({ exercise, categoryLabel, onSelect,
 
           {media && <p className="mt-3 text-[10px] text-slate-600">{t('exerciseLibrary.credit')}</p>}
 
-          {onOpenCamera && exercise.trackingConfig && (
+          {onOpenCamera && isCameraTrackable(exercise) && (
             <button
               type="button"
               onClick={() => {
@@ -271,6 +272,13 @@ export default function ExerciseDetailModal({ exercise, categoryLabel, onSelect,
               <Camera className="h-4 w-4" aria-hidden />
               {t('exerciseLibrary.trackWithCamera')}
             </button>
+          )}
+          {/* กล้อง AI รองรับเฉพาะ 3 ท่าตัวแทน ท่าอื่นบันทึกแบบกรอกเอง */}
+          {onOpenCamera && !isCameraTrackable(exercise) && (
+            <p className="mt-4 flex items-center justify-center gap-1.5 rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2 text-center text-xs text-slate-400">
+              <PenLine className="h-3.5 w-3.5 shrink-0" aria-hidden />
+              {t('exerciseLibrary.manualOnly')}
+            </p>
           )}
 
           <div className="mt-4 flex gap-2">

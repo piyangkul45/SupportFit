@@ -5,6 +5,7 @@
 // kcalPerKgKm: กิจกรรมที่ใช้ระยะทางคำนวณได้แม่นกว่าเวลา (วิ่ง ≈ 1 kcal ต่อ กก. ต่อ กม., เดิน ≈ 0.5)
 // aliases: ชื่อไทย/ชื่อเรียกอื่น ใช้ค้นหา
 // trackingConfig: กฎของกล้อง AI (นับครั้ง/จับเวลา, ข้อต่อที่วัด, เกณฑ์มุม, มุมกล้อง) ดู utils/exerciseTrackingRules.js
+//   กล้องเปิดให้ใช้จริงเฉพาะ CAMERA_EXERCISES (ด้านล่าง) ท่าอื่นเก็บกฎไว้แต่บันทึกแบบกรอกเอง
 
 import { TRACKING_PRESETS as T } from './exerciseTrackingRules.js'
 
@@ -56,6 +57,22 @@ const BY_NAME = new Map(EXERCISES.map((exercise) => [normalize(exercise.name), e
 export function findExercise(name) {
   return BY_NAME.get(normalize(name)) || null
 }
+
+// AI Workout Tracker รองรับ 3 ท่าตัวแทน (ใช้ทดสอบความแม่นยำและนำเสนอ) ครอบคลุม 3 มุมกล้อง
+//   side  = ยืนหันข้าง (ท่าย่อตัว) / front = ยืนหันหน้า (ท่ายืนเคลื่อนไหว) / floor = ท่าพื้น (กล้องด้านข้างระดับพื้น)
+// อีก 12 ท่าใน Exercise Library ยังบันทึกแบบกรอกเองได้ตามปกติ
+export const CAMERA_EXERCISES = [
+  { name: 'Squat', view: 'side' },
+  { name: 'High Knees', view: 'front' },
+  { name: 'Push Up', view: 'floor' },
+]
+const CAMERA_VIEWS = new Map(CAMERA_EXERCISES.map(({ name, view }) => [normalize(name), view]))
+
+// ท่านี้เปิดกล้อง AI นับได้หรือไม่ (ต้องมีกฎ trackingConfig และอยู่ใน 3 ท่าตัวแทน)
+export const isCameraTrackable = (exercise) => Boolean(exercise?.trackingConfig) && CAMERA_VIEWS.has(normalize(exercise.name))
+
+// มุมกล้องที่แนะนำของท่า ('side' | 'front' | 'floor') ท่าที่กล้องไม่รองรับ = null
+export const cameraViewOf = (exercise) => (isCameraTrackable(exercise) ? CAMERA_VIEWS.get(normalize(exercise.name)) : null)
 
 
 // ท่านี้แสดงในแท็บหมวดนี้หรือไม่

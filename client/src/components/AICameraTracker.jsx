@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
-import { FastForward, Flame, Lightbulb, Play, RotateCcw, Save, Square, TriangleAlert, Volume2, VolumeX, X } from 'lucide-react'
+import { Camera, FastForward, Flame, Lightbulb, Play, RotateCcw, Save, Square, TriangleAlert, Volume2, VolumeX, X } from 'lucide-react'
 import { calculateCaloriesBurned } from '../utils/calories'
-import { CATEGORIES, EXERCISES, findExercise } from '../utils/exerciseCatalog'
+import { CAMERA_EXERCISES, cameraViewOf, findExercise, isCameraTrackable } from '../utils/exerciseCatalog'
 import {
   REP_STATUS,
   createExerciseTracker,
@@ -17,7 +17,8 @@ import { createVoiceCoach } from '../utils/speech'
 import Spinner, { ButtonLabel } from './Spinner'
 
 const DEFAULT_EXERCISE = 'Squat'
-const TRACKABLE = EXERCISES.filter((exercise) => exercise.trackingConfig)
+// เลือกได้เฉพาะ 3 ท่าตัวแทน (Squat / High Knees / Push Up) ตามลำดับใน CAMERA_EXERCISES
+const TRACKABLE = CAMERA_EXERCISES.map(({ name }) => findExercise(name))
 const SKELETON_COLORS = { ok: '#34d399', warn: '#fbbf24', bad: '#ef4444', framing: '#f59e0b' }
 // คู่ landmark ของลำตัว แขน และขา (ไม่วาดใบหน้า)
 const BONES = [
@@ -82,8 +83,22 @@ function writeMuted(value) {
   }
 }
 
-// ท่าเริ่มต้น: ท่าที่ส่งมา (จากหน้ารายละเอียด/ตารางฝึก) ถ้ากล้องรองรับ ไม่งั้น Bodyweight Squat
-const resolveExercise = (name) => (findExercise(name)?.trackingConfig ? findExercise(name) : findExercise(DEFAULT_EXERCISE))
+// ท่าเริ่มต้น: ท่าที่ส่งมา (จากหน้ารายละเอียด/ตารางฝึก) ถ้ากล้องรองรับ ไม่งั้น Squat
+const resolveExercise = (name) => (isCameraTrackable(findExercise(name)) ? findExercise(name) : findExercise(DEFAULT_EXERCISE))
+
+// คำแนะนำมุมกล้องของท่า (แสดงก่อนเริ่ม: ตอนโหลดกล้อง และตอนยังจัดระยะไม่พอดี)
+function CameraAngleGuide({ view, className = '' }) {
+  const { t } = useTranslation()
+  return (
+    <div className={`flex items-start gap-2.5 rounded-xl border border-emerald-400/30 bg-black/70 px-3 py-2.5 text-left ${className}`}>
+      <Camera className="mt-0.5 h-4 w-4 shrink-0 text-emerald-300" aria-hidden />
+      <div className="min-w-0">
+        <p className="text-xs font-semibold uppercase tracking-wide text-emerald-300">{t(`camera.views.${view}`)}</p>
+        <p className="mt-0.5 text-sm text-slate-100">{t(`camera.angleGuide.${view}`)}</p>
+      </div>
+    </div>
+  )
+}
 
 function drawSkeleton(context, landmarks, color) {
   const { width, height } = context.canvas
@@ -337,7 +352,8 @@ function SummaryCard({ summary, exercise, calories, canSave, saving, onSave, onR
   )
 }
 
-// กล้อง AI นับครั้ง / จับเวลา + ตรวจฟอร์มแบบ real-time ครบทุกท่าใน exerciseCatalog (กฎอยู่ใน exerciseTrackingRules.js)
+// กล้อง AI นับครั้ง + ตรวจฟอร์มแบบ real-time เฉพาะ 3 ท่าตัวแทนใน CAMERA_EXERCISES (Squat / High Knees / Push Up)
+// กฎอยู่ใน exerciseTrackingRules.js ; ก่อนเริ่มแสดงคำแนะนำมุมกล้องของท่า (CameraAngleGuide)
 // - ตรวจระยะกล้องก่อนนับ (กรอบนำสายตาส้ม/เขียว + เสียงแนะนำ) ออกนอกกรอบ = หยุดนับชั่วคราว
 // - initialExercise: ชื่อท่าที่ผู้ใช้เลือกมาจากหน้ารายละเอียดท่า / ตารางฝึก (เปลี่ยนท่าได้บนหน้ากล้อง)
 // วิดีโอประมวลผลในเครื่องทั้งหมด ไม่มีการอัปโหลด
@@ -533,7 +549,7 @@ export default function AICameraTracker({ bodyWeightKg, onSave, onClose, initial
 
   const changeExercise = (name) => {
     const next = findExercise(name)
-    if (!next?.trackingConfig) return
+    if (!isCameraTrackable(next)) return
     setExercise(next)
     reset(next)
   }
@@ -609,7 +625,8 @@ export default function AICameraTracker({ bodyWeightKg, onSave, onClose, initial
   const jointKey = jointLabelKey(config)
   // ท่านอนราบ: แนะนำวางกล้องระดับพื้น + กรอบนำสายตาแนวนอนครึ่งล่างของจอ
   const horizontal = isHorizontal(config)
-  const cameraTip = t(horizontal ? 'camera.cameraAngle.floor' : `camera.cameraAngle.${config.cameraAngle}`)
+  const cameraView = cameraViewOf(exercise)
+  const cameraTip = t(`camera.angleGuide.${cameraView}`)
   const holdTime = formatTime(view.holdSec)
 
   // portal: การ์ดแม่มี overflow และ animation transform ซึ่งจะครอบ position: fixed ของ modal
@@ -634,14 +651,10 @@ export default function AICameraTracker({ bodyWeightKg, onSave, onClose, initial
               onChange={(event) => changeExercise(event.target.value)}
               className="w-full max-w-xs truncate rounded-lg border border-white/10 bg-white/[0.06] px-2.5 py-1.5 text-sm font-semibold text-white focus:border-emerald-400/60 focus:outline-none"
             >
-              {CATEGORIES.map((category) => (
-                <optgroup key={category} label={t(`workout.categories.${category}`)} className="bg-obsidian-raised">
-                  {TRACKABLE.filter((item) => item.category === category).map((item) => (
-                    <option key={item.name} value={item.name} className="bg-obsidian-raised">
-                      {item.name}
-                    </option>
-                  ))}
-                </optgroup>
+              {TRACKABLE.map((item) => (
+                <option key={item.name} value={item.name} className="bg-obsidian-raised">
+                  {item.name} · {t(`camera.views.${cameraViewOf(item)}`)}
+                </option>
               ))}
             </select>
             <p className="mt-1 line-clamp-2 text-xs text-slate-400">{cameraTip}</p>
@@ -738,7 +751,7 @@ export default function AICameraTracker({ bodyWeightKg, onSave, onClose, initial
                   }`}
                 >
                   {t(`camera.framing.${view.framing}`)}
-                  {!inFrame && horizontal && <span className="mt-0.5 block text-xs font-semibold opacity-90">{cameraTip}</span>}
+                  {!inFrame && <span className="mt-0.5 block text-xs font-semibold opacity-90">{cameraTip}</span>}
                   {!inFrame && started && <span className="ml-1.5 text-xs font-semibold opacity-90">· {t('camera.paused')}</span>}
                 </p>
                 {!inFrame && !skipFraming && (
@@ -790,6 +803,7 @@ export default function AICameraTracker({ bodyWeightKg, onSave, onClose, initial
             <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 text-sm text-slate-300">
               <Spinner className="h-8 w-8" />
               {t('camera.loading')}
+              <CameraAngleGuide view={cameraView} className="mx-4 mt-2 max-w-sm" />
             </div>
           )}
 
