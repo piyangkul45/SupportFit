@@ -120,3 +120,48 @@ describe('seedDemoData', () => {
     assert.deepEqual(await seedDemoData(db, 'u', NOW + 24 * 60 * 60 * 1000), { days: 1 })
   })
 })
+
+describe('errors', () => {
+  const { isUnreachableError, formatDbError } = require('../demo/account')
+
+  // แถว demo ถูกสร้างโดยอีก request ระหว่าง select กับ insert -> insert ชน unique แล้วต้องใช้แถวนั้น
+  test('ensureDemoUser reuses the row created by a concurrent request', async () => {
+    const row = { id: 7, email: DEMO_EMAIL, is_verified: true }
+    let selects = 0
+    const db = {
+      from: () => ({
+        select: () => ({
+          eq: () => ({ maybeSingle: async () => ({ data: selects++ === 0 ? null : row, error: null }) }),
+        }),
+        insert: () => ({
+          select: () => ({
+            single: async () => ({ data: null, error: { code: '23505', message: 'duplicate key value violates unique constraint' } }),
+          }),
+        }),
+      }),
+    }
+    assert.deepEqual(await ensureDemoUser(db, async () => 'hashed'), row)
+  })
+
+  test('ensureDemoUser rethrows other insert errors', async () => {
+    const db = {
+      from: () => ({
+        select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: null, error: null }) }) }),
+        insert: () => ({ select: () => ({ single: async () => ({ data: null, error: { code: '42703', message: 'column x does not exist' } }) }) }),
+      }),
+    }
+    await assert.rejects(ensureDemoUser(db, async () => 'hashed'), { code: '42703' })
+  })
+
+  test('recognises an unreachable database (paused/deleted Supabase project)', () => {
+    const dns = { message: 'TypeError: fetch failed', details: 'Caused by: Error: getaddrinfo ENOTFOUND abc.supabase.co' }
+    assert.equal(isUnreachableError(dns), true)
+    assert.equal(isUnreachableError({ code: '42703', message: 'column users.email does not exist' }), false)
+    assert.equal(isUnreachableError(null), false)
+  })
+
+  test('formats PostgREST errors on one line for the logs', () => {
+    const line = formatDbError({ code: '42703', message: 'column x does not exist', details: 'a\nb', hint: 'add it' })
+    assert.equal(line, 'code=42703 | column x does not exist | details=a / b | hint=add it')
+  })
+})

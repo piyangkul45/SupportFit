@@ -13,6 +13,41 @@ const HOUR_MS = 60 * 60 * 1000
 
 const isDemoLoginEnabled = () => process.env.DEMO_LOGIN_ENABLED !== 'false'
 
+// Postgres unique_violation: กดปุ่ม Demo พร้อมกัน 2 ครั้ง (หรือ 2 แท็บ) แล้วทั้งคู่ insert อีเมลเดียวกัน
+const UNIQUE_VIOLATION = '23505'
+
+// ต่อ Supabase ไม่ได้เลย (DNS หาไม่เจอ / โปรเจกต์ถูก pause หรือลบ / เน็ตของ server ล่ม)
+// supabase-js คืน { message: 'TypeError: fetch failed', details: '... ENOTFOUND ...' } แทนการ throw
+const UNREACHABLE_PATTERN = /fetch failed|ENOTFOUND|EAI_AGAIN|ECONNREFUSED|ECONNRESET|ETIMEDOUT|UND_ERR_CONNECT_TIMEOUT/i
+
+function isUnreachableError(error) {
+  if (!error) return false
+  const text = [error.message, error.details, error.cause?.message, error.cause?.code, error.code].filter(Boolean).join(' ')
+  return UNREACHABLE_PATTERN.test(text)
+}
+
+// details ของ fetch error ซ้ำ message ในบรรทัดแรก ส่วนสาเหตุจริง (เช่น ENOTFOUND <host>) อยู่บรรทัดถัดไป
+function detailLines(error) {
+  return String(error.details)
+    .split('\n')
+    .map((line) => line.trim())
+    .filter((line) => line && line !== error.message && !line.startsWith('at '))
+    .join(' / ')
+    .slice(0, 300)
+}
+
+// ข้อความ error บรรทัดเดียวสำหรับ log (Render Logs): code + message + details + hint ของ PostgREST
+function formatDbError(error) {
+  if (!error) return 'unknown error'
+  const parts = [
+    error.code && `code=${error.code}`,
+    error.message || String(error),
+    error.details && `details=${detailLines(error)}`,
+    error.hint && `hint=${error.hint}`,
+  ].filter(Boolean)
+  return parts.join(' | ')
+}
+
 // โปรไฟล์คนน้ำหนัก 72 กก. เป้าหมายเพิ่มกล้าม (เป้าหมายรายวันคำนวณแบบเดียวกับ client/src/utils/macroCalculator.js)
 const DEMO_PROFILE = {
   name: 'Demo User',
@@ -109,8 +144,23 @@ async function ensureDemoUser(supabase, hashPassword) {
     .insert({ email: DEMO_EMAIL, password_hash, ...DEMO_PROFILE })
     .select()
     .single()
-  if (createError) throw createError
-  return created
+  if (!createError) return created
+  // มีอีก request สร้างไปก่อนแล้ว: ใช้แถวนั้นแทน (ไม่ชน constraint ของ users.email)
+  if (createError.code === UNIQUE_VIOLATION) {
+    const { data: existing, error: retryError } = await supabase.from('users').select('*').eq('email', DEMO_EMAIL).maybeSingle()
+    if (retryError) throw retryError
+    if (existing) return existing
+  }
+  throw createError
 }
 
-module.exports = { DEMO_EMAIL, DEMO_PROFILE, SEED_DAYS, isDemoLoginEnabled, ensureDemoUser, seedDemoData }
+module.exports = {
+  DEMO_EMAIL,
+  DEMO_PROFILE,
+  SEED_DAYS,
+  isDemoLoginEnabled,
+  ensureDemoUser,
+  seedDemoData,
+  isUnreachableError,
+  formatDbError,
+}

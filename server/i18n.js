@@ -83,6 +83,7 @@ const MESSAGES = {
       invalidNumber: '{field} must be a number of 0 or more',
       logNotFound: 'This entry was not found or has already been deleted',
       deleteFailed: 'Could not delete the entry',
+      dbUnreachable: 'Cannot reach the database right now. Please try again in a moment.',
       dbNotReady:
         'Database not ready (users.email column or otp_codes table missing). Set DATABASE_URL in server/.env and restart the server, or run npm run migrate',
     },
@@ -234,6 +235,7 @@ const MESSAGES = {
       invalidNumber: '{field} ต้องเป็นตัวเลขตั้งแต่ 0 ขึ้นไป',
       logNotFound: 'ไม่พบรายการนี้ หรือรายการถูกลบไปแล้ว',
       deleteFailed: 'ลบรายการไม่สำเร็จ',
+      dbUnreachable: 'เชื่อมต่อฐานข้อมูลไม่ได้ในขณะนี้ กรุณาลองใหม่อีกครั้ง',
       dbNotReady:
         'ฐานข้อมูลยังไม่พร้อม (ไม่พบคอลัมน์ users.email หรือตาราง otp_codes) กรุณาตั้ง DATABASE_URL ใน server/.env แล้ว restart server หรือรัน npm run migrate',
     },

@@ -12,7 +12,14 @@ const createProgramsRouter = require('./routes/programs')
 const createWeightRouter = require('./routes/weight')
 const createCoachRouter = require('./routes/coach')
 const createCommunityRouter = require('./routes/community')
-const { DEMO_EMAIL, isDemoLoginEnabled, ensureDemoUser, seedDemoData } = require('./demo/account')
+const {
+  DEMO_EMAIL,
+  isDemoLoginEnabled,
+  ensureDemoUser,
+  seedDemoData,
+  isUnreachableError,
+  formatDbError,
+} = require('./demo/account')
 
 const app = express()
 const PORT = process.env.PORT || 5000
@@ -44,6 +51,7 @@ const normalizeEmail = (email) => String(email || '').trim().toLowerCase()
 // ข้อความ error เมื่อ schema บน Supabase ยังไม่อัปเดต (ยังไม่ได้รัน migrate.js)
 // t = req.t ของ request นั้น (หรือ translate ภาษาใดภาษาหนึ่งตอน start server)
 function describeDbError(error, t) {
+  if (isUnreachableError(error)) return t('data.dbUnreachable')
   if (/users\.email does not exist/i.test(error?.message || '')) {
     return t('data.dbNotReady')
   }
@@ -137,13 +145,28 @@ app.post('/api/login', async (req, res) => {
 app.post('/api/auth/demo', async (req, res) => {
   if (!isDemoLoginEnabled()) return res.status(404).json({ error: req.t('auth.demoDisabled'), reason: 'demo_disabled' })
 
+  // stage: บอกใน log ว่าพังที่ขั้นไหน (หา/สร้างบัญชี หรือออก token)
+  let stage = 'ensureDemoUser'
   try {
     const user = await ensureDemoUser(supabase, auth.hashPassword)
-    await seedDemoData(supabase, user.id).catch((error) => console.error('demo seed failed:', error.message))
+
+    stage = 'seedDemoData'
+    try {
+      await seedDemoData(supabase, user.id)
+    } catch (seedError) {
+      console.error(`[auth/demo] seed failed (login continues) user=${user.id}: ${formatDbError(seedError)}`)
+    }
+
+    stage = 'createSessionToken'
     res.json({ token: auth.createSessionToken(user), user: publicUser(user) })
   } catch (error) {
-    console.error(error)
-    res.status(500).json({ error: req.t('auth.loginFailed') })
+    const unreachable = isUnreachableError(error)
+    console.error(
+      `[auth/demo] failed at ${stage}${unreachable ? ' (database unreachable: check SUPABASE_URL / Supabase project is not paused)' : ''}: ${formatDbError(error)}`
+    )
+    if (error?.stack && !unreachable) console.error(error.stack)
+    if (unreachable) return res.status(503).json({ error: req.t('data.dbUnreachable'), reason: 'db_unreachable' })
+    res.status(500).json({ error: req.t('auth.loginFailed'), reason: 'demo_failed' })
   }
 })
 
@@ -628,7 +651,7 @@ async function prepareDatabase() {
   }
 
   const { error } = await supabase.from('users').select('email').limit(1)
-  if (error) console.error('❌ ฐานข้อมูลยังไม่พร้อม:', describeDbError(error, (key) => translate('th', key)))
+  if (error) console.error('❌ ฐานข้อมูลยังไม่พร้อม:', describeDbError(error, (key) => translate('th', key)), '|', formatDbError(error))
   else console.log('✅ ฐานข้อมูลพร้อมใช้งาน (users.email)')
 }
 
