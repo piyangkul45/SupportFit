@@ -66,17 +66,22 @@ export function motionFor(name) {
 // มุมมองของคลิป: oblique = 3/4 เฉียง 40° (ไฟล์หลัก ใช้ในการ์ด) ; side = ด้านข้าง (เฉพาะป๊อปอัปรายละเอียด)
 export const MEDIA_VIEWS = ['oblique', 'side']
 
+// เรนเดอร์ไฟล์ทับชื่อเดิม = เพิ่มเลขที่นี่ ให้เบราว์เซอร์โหลดคลิป/poster ใหม่แทนไฟล์ในแคช (?v=N)
+const MEDIA_VERSIONS = { squat: 3 }
+
 const toMedia = (name, motion) => {
-  const base = `${VIDEO_BASE}/${mediaSlug(name)}`
+  const slug = mediaSlug(name)
+  const base = `${VIDEO_BASE}/${slug}`
+  const v = MEDIA_VERSIONS[slug] ? `?v=${MEDIA_VERSIONS[slug]}` : ''
   const oblique = {
     // MP4 (H.264) ก่อน: ไฟล์เล็กกว่าและเล่นได้ทุกเบราว์เซอร์รวม iOS ; WebM สำรองสำหรับเบราว์เซอร์ที่ไม่มี H.264
     sources: [
-      { src: `${base}.mp4`, type: 'video/mp4' },
-      { src: `${base}.webm`, type: 'video/webm' },
+      { src: `${base}.mp4${v}`, type: 'video/mp4' },
+      { src: `${base}.webm${v}`, type: 'video/webm' },
     ],
-    poster: `${base}-poster.webp`,
+    poster: `${base}-poster.webp${v}`,
   }
-  const side = { sources: [{ src: `${base}-side.mp4`, type: 'video/mp4' }], poster: `${base}-side-poster.webp` }
+  const side = { sources: [{ src: `${base}-side.mp4${v}`, type: 'video/mp4' }], poster: `${base}-side-poster.webp${v}` }
   return { id: motion, motion, source: MEDIA_SOURCE, ...oblique, views: { oblique, side } }
 }
 // object เดิมทุกครั้ง (การ์ดที่ memo ไว้จะไม่ render ซ้ำ)

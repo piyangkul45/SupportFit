@@ -86,6 +86,20 @@ composer.addPass(new ShaderPass({
 }))
 const bloom = new UnrealBloomPass(new THREE.Vector2(W, H), 0.3, 0.28, 0.95)
 composer.addPass(bloom)
+
+// ค่าแสงมาตรฐานของทุกท่า ; ท่าไหนต้องการต่าง ใส่ look ใน motions.js (เช่น barbell-squat ลดแสงเรืองที่เข่า/ปลายบาร์)
+//   bloom = ความแรงแสงฟุ้ง, bloomThreshold = ความสว่างขั้นต่ำที่เริ่มฟุ้ง, rim = ตัวคูณไฟส่องขอบทั้งสองดวง
+const LOOK = { bloom: 0.3, bloomThreshold: 0.95, rim: 1, shortsTint: 0.85, shortsFlat: false }
+const RIM_BASE = [rim.intensity, rim2.intensity]
+function applyLook(look = {}) {
+  const l = { ...LOOK, ...look }
+  bloom.strength = l.bloom
+  bloom.threshold = l.bloomThreshold
+  rim.intensity = RIM_BASE[0] * l.rim
+  rim2.intensity = RIM_BASE[1] * l.rim
+  BODY_U.uShortsTint.value = l.shortsTint
+  BODY_U.uShortsFlat.value = l.shortsFlat ? 1 : 0
+}
 composer.addPass(new OutputPass())
 
 // ---------- textures ----------
@@ -226,6 +240,8 @@ const BODY_U = {
   uTarget: { value: new THREE.Color(0xe04f26) },
   uShorts: { value: new THREE.Color(0x111317) },
   uGlow: { value: 0.1 },
+  uShortsTint: { value: 0.85 }, // กางเกงทับมัดเป้าหมาย: ย้อมสีเป้าหมายแรงแค่ไหน (M.look.shortsTint)
+  uShortsFlat: { value: 0 }, // 1 = ย้อมทั้งตัวกางเกงเท่ากัน (ไม่มีขอบหยักตามข้อมูลรายจุด) (M.look.shortsFlat)
   uFiber: { value: fiberTex },
   uFiberScale: { value: new THREE.Vector2(1 / FIBER_TILE[0], 1 / FIBER_TILE[1]) },
   uBump: { value: 0.0032 },
@@ -242,7 +258,7 @@ varying float vU; varying float vV; varying float vFib; varying float vTendon; v
 vU = aU; vV = aV; vFib = aFib; vTendon = aTendon; vGroove = aGroove; vShorts = aShorts; vTarget = aTarget;`)
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', `#include <common>
-uniform vec3 uSilver; uniform vec3 uTendon; uniform vec3 uTarget; uniform vec3 uShorts; uniform float uGlow;
+uniform vec3 uSilver; uniform vec3 uTendon; uniform vec3 uTarget; uniform vec3 uShorts; uniform float uGlow; uniform float uShortsTint; uniform float uShortsFlat;
 uniform sampler2D uFiber; uniform vec2 uFiberScale; uniform float uBump;
 varying float vU; varying float vV; varying float vFib; varying float vTendon; varying float vGroove; varying float vShorts; varying float vTarget;`)
       .replace('#include <color_fragment>', `#include <color_fragment>
@@ -258,7 +274,7 @@ base = mix(base, uTendon * (0.86 + 0.18 * fx.r), tend);
 // ร่องลึกระหว่างมัด (cavity)
 base *= 1.0 - 0.62 * vGroove * (1.0 - vShorts);
 // กางเกง: ผ้าดำด้าน ; ถ้าคลุมมัดเป้าหมาย (เช่นก้น) ผ้าเป็นสีส้มอิฐ ให้เห็นว่ามัดนั้นทำงาน
-vec3 cloth = mix(uShorts, uTarget * 0.8, vTarget * 0.85);
+vec3 cloth = mix(uShorts, uTarget * 0.8, mix(smoothstep(0.0, 1.0, vTarget), 1.0, uShortsFlat) * uShortsTint);
 base = mix(base, cloth, vShorts);
 diffuseColor.rgb = base;`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
@@ -480,12 +496,23 @@ const samplePos = (s, out) => {
 
 // องศางอนิ้วต่อข้อเมื่อ curl = 1 (กำด้ามจับ ~3 ซม.) ; นิ้วที่กางในท่า bind หุบเข้าหากันเมื่อกำ
 const CURL = { finger: [62, 92, 52], thumb: [24, 38, 42] }
+// ท่าที่คานต้องอยู่ในอุ้งมือและนิ้วโอบข้ามคาน (เช่น back squat) ใส่ grasp ใน motions.js:
+//   finger / thumb = องศางอต่อข้อแทน CURL ; inset = เลื่อนจุดกำจากโคนนิ้วเข้าหาข้อมือ (เมตร)
+let GRASP = CURL
+function applyGrasp({ inset = 0, ...curl } = {}) {
+  GRASP = { ...CURL, ...curl }
+  for (const [n] of SIDES) {
+    const h = HAND[n]
+    h.grip0 ??= h.grip.clone()
+    h.grip.copy(h.grip0).addScaledVector(h.dir, -inset)
+  }
+}
 const SPREAD_W = { index: 1, middle: 0.3, ring: -0.4, little: -1 }
 function setCurl(n, g, spread = 0) {
   const h = HAND[n]
   for (const f of [...FINGERS, 'thumb']) {
     const { chain, flex, spread: s0 } = h.joints[f]
-    const a = CURL[f === 'thumb' ? 'thumb' : 'finger']
+    const a = GRASP[f === 'thumb' ? 'thumb' : 'finger']
     chain.forEach((j, k) => j.quaternion.setFromAxisAngle(flex, rad(a[k] * g)))
     if (f !== 'thumb') {
       const add = -s0 * clamp(g, 0, 1) * 0.85 + spread * SPREAD_W[f] * (n === 'L' ? 1 : -1)
@@ -1522,6 +1549,7 @@ window.setup = (spec) => {
   M = MOTIONS[spec.motion]
   if (!M) throw new Error(`unknown motion ${spec.motion}`)
   paintAnatomy(spec.primary, spec.secondary)
+  applyGrasp(M.grasp)
   // อุปกรณ์สร้างหลังจัดท่าแรก (บางชิ้นอิงตำแหน่งร่างกาย)
   pose(0)
   for (const p of M.props || []) {
@@ -1536,6 +1564,7 @@ window.setup = (spec) => {
   const az = view === 'side' ? (M.cam?.side ?? 72) : (M.cam?.az ?? 40)
   const el = view === 'side' ? (M.cam?.sideEl ?? 8) : clamp(M.cam?.el ?? 12, 6, 24)
   aimLights(az)
+  applyLook(M.look)
   const bodyPts = []
   const propPts = []
   const feet = V()

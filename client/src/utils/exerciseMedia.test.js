@@ -30,15 +30,16 @@ test('global media standard: all 15 essential exercises have a 3D mannequin anim
       ['video/mp4', 'video/webm']
     )
     const slug = mediaSlug(exercise.name)
+    const v = slug === 'squat' ? '?v=3' : '' // ล้างแคชของคลิปที่เรนเดอร์ใหม่
     assert.deepEqual(
       [...media.sources.map((source) => source.src), media.poster],
-      [`/mannequin/${slug}.mp4`, `/mannequin/${slug}.webm`, `/mannequin/${slug}-poster.webp`]
+      [`/mannequin/${slug}.mp4${v}`, `/mannequin/${slug}.webm${v}`, `/mannequin/${slug}-poster.webp${v}`]
     )
     // ป๊อปอัปสลับมุมได้: มุมเฉียง 3/4 (= ไฟล์หลัก) + ด้านข้าง
     assert.deepEqual(Object.keys(media.views), ['oblique', 'side'])
     assert.equal(media.views.oblique.poster, media.poster)
-    assert.deepEqual(media.views.side.sources, [{ src: `/mannequin/${slug}-side.mp4`, type: 'video/mp4' }])
-    assert.equal(media.views.side.poster, `/mannequin/${slug}-side-poster.webp`)
+    assert.deepEqual(media.views.side.sources, [{ src: `/mannequin/${slug}-side.mp4${v}`, type: 'video/mp4' }])
+    assert.equal(media.views.side.poster, `/mannequin/${slug}-side-poster.webp${v}`)
   }
 })
 
@@ -56,7 +57,7 @@ test('generated video, webm, poster and 3D target figure exist for every exercis
     const media = getExerciseMedia(exercise.name)
     const side = media.views.side
     for (const url of [...media.sources.map((source) => source.src), media.poster, ...side.sources.map((source) => source.src), side.poster, `/mannequin/${mediaSlug(exercise.name)}-target.webp`]) {
-      const file = `${PUBLIC_DIR}${url}`
+      const file = `${PUBLIC_DIR}${url.split('?')[0]}`
       assert.ok(existsSync(file), `missing ${url} (run scripts/build-mannequin-videos.mjs)`)
       assert.ok(statSync(file).size > 1000, `${url} looks empty`)
     }
