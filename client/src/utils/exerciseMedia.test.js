@@ -30,7 +30,7 @@ test('global media standard: all 15 essential exercises have a 3D mannequin anim
       ['video/mp4', 'video/webm']
     )
     const slug = mediaSlug(exercise.name)
-    const v = slug === 'squat' ? '?v=3' : '' // ล้างแคชของคลิปที่เรนเดอร์ใหม่
+    const v = slug === 'squat' ? '?v=4' : '' // ล้างแคชของคลิปที่เรนเดอร์ใหม่
     assert.deepEqual(
       [...media.sources.map((source) => source.src), media.poster],
       [`/mannequin/${slug}.mp4${v}`, `/mannequin/${slug}.webm${v}`, `/mannequin/${slug}-poster.webp${v}`]

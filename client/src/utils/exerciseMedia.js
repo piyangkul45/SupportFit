@@ -67,7 +67,7 @@ export function motionFor(name) {
 export const MEDIA_VIEWS = ['oblique', 'side']
 
 // เรนเดอร์ไฟล์ทับชื่อเดิม = เพิ่มเลขที่นี่ ให้เบราว์เซอร์โหลดคลิป/poster ใหม่แทนไฟล์ในแคช (?v=N)
-const MEDIA_VERSIONS = { squat: 3 }
+const MEDIA_VERSIONS = { squat: 4 }
 
 const toMedia = (name, motion) => {
   const slug = mediaSlug(name)

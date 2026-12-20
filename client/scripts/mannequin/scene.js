@@ -498,6 +498,7 @@ const samplePos = (s, out) => {
 const CURL = { finger: [62, 92, 52], thumb: [24, 38, 42] }
 // ท่าที่คานต้องอยู่ในอุ้งมือและนิ้วโอบข้ามคาน (เช่น back squat) ใส่ grasp ใน motions.js:
 //   finger / thumb = องศางอต่อข้อแทน CURL ; inset = เลื่อนจุดกำจากโคนนิ้วเข้าหาข้อมือ (เมตร)
+//   skew = คานพาดเฉียงในอุ้งมือ (องศา) ข้อมือจึงไม่หักข้างเมื่อปลายแขนเอียงออก
 let GRASP = CURL
 function applyGrasp({ inset = 0, ...curl } = {}) {
   GRASP = { ...CURL, ...curl }
@@ -742,6 +743,11 @@ function armIK(o) {
     const solve = (H) => {
       solveLimb(J[`shoulder${n}`], J[`elbow${n}`], BIND[`shoulder${n}`], BIND[`elbow${n}`], BIND[`hand${n}`], H, poleV, [-160, 0])
       orientHand(n, m, t.axis, o.pron[s], t.palmN, t.palmHint)
+      if (M.grasp?.skew) {
+        const h = J[`hand${n}`]
+        h.quaternion.multiply(new THREE.Quaternion().setFromAxisAngle(HAND[n].palmN, rad(M.grasp.skew) * m))
+        h.updateMatrixWorld(true)
+      }
       if (o.wrist[s]) {
         // เหยียดข้อมือ (หลังมือเข้าหาปลายแขน) เช่น ท่า front rack ; แกนข้างมือคงเดิม -> ยังขนานด้ามจับ
         const h = J[`hand${n}`]
