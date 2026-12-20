@@ -365,6 +365,7 @@ function createRepTracker(config) {
 
 // นับจังหวะซ้าย-ขวา: แต่ละข้างต้องลงผ่าน downAngle แล้วกลับผ่าน upAngle ก่อนนับข้างนั้นซ้ำ
 // alternate: true = ต้องสลับข้าง (ยกเข่าซ้ำข้างเดิมไม่นับ)
+// ยกเกิน ATTEMPT แต่ไม่ถึง downAngle แล้วกลับท่าเริ่ม = นับเป็นครั้งที่ผิด (TOO_SHALLOW) ; ต่ำกว่านั้น = แค่ขยับตัว
 function createAlternateTracker(config) {
   const { joints, downAngle, upAngle, alternate = true } = config
   const metric = Array.isArray(joints) ? joints[0] : joints
@@ -372,8 +373,15 @@ function createAlternateTracker(config) {
   const dir = Math.sign(downAngle - upAngle) || -1
   const span = Math.abs(downAngle - upAngle)
   const progressOf = (value) => Math.min(1, Math.max(0, ((value - upAngle) * dir) / span))
-  const sides = { left: { angle: null, armed: false }, right: { angle: null, armed: false } }
-  let count = 0
+  // peak/rawPeak = จุดสูงสุดของจังหวะนี้ (ค่า smooth / ค่าที่วัดได้จริง)
+  const sides = {
+    left: { angle: null, armed: false, peak: 0, rawPeak: 0 },
+    right: { angle: null, armed: false, peak: 0, rawPeak: 0 },
+  }
+  let correct = 0
+  let incorrect = 0
+  const history = []
+  const faultCounts = { [REP_STATUS.TOO_SHALLOW]: 0, [REP_STATUS.BAD_POSTURE]: 0 }
   let lastSide = null
   let progress = 0
   let shownAngle = null
@@ -383,10 +391,10 @@ function createAlternateTracker(config) {
 
   const snapshot = () => ({
     mode: 'alternate',
-    totalReps: count,
-    correctReps: count,
-    incorrectReps: 0,
-    currentRepStatus: REP_STATUS.PERFECT,
+    totalReps: correct + incorrect,
+    correctReps: correct,
+    incorrectReps: incorrect,
+    currentRepStatus: lastRep?.status ?? REP_STATUS.PERFECT,
     phase,
     issue: null,
     progress,
@@ -396,6 +404,23 @@ function createAlternateTracker(config) {
     holdMs: 0,
     inForm: tracking,
   })
+
+  const countRep = (side, ok) => {
+    if (ok) correct += 1
+    else {
+      incorrect += 1
+      faultCounts[REP_STATUS.TOO_SHALLOW] += 1
+    }
+    lastSide = side
+    lastRep = {
+      number: correct + incorrect,
+      correct: ok,
+      status: ok ? REP_STATUS.PERFECT : REP_STATUS.TOO_SHALLOW,
+      faults: ok ? [] : ['range'],
+      side,
+    }
+    history.push(lastRep)
+  }
 
   return {
     update(landmarks, aspect = 1) {
@@ -412,19 +437,27 @@ function createAlternateTracker(config) {
           progress = p
           shownAngle = state.angle
         }
-        if (p <= 0) state.armed = true // กลับมาท่าเริ่มแล้ว = พร้อมนับข้างนี้
-        else if (state.armed && p >= 1 && (!alternate || lastSide !== name)) {
-          state.armed = false
-          count += 1
-          lastSide = name
-          lastRep = { number: count, correct: true, status: REP_STATUS.PERFECT, faults: [], side: name }
+        const canCount = !alternate || lastSide !== name
+        if (p <= 0) {
+          // กลับถึงท่าเริ่มโดยยังไม่ได้นับ: ยกไม่ถึงเกณฑ์ = ผิด ; ทำเร็วจนค่า smooth ตามไม่ทันแต่ค่าจริงถึงเกณฑ์ = ถูก
+          if (state.armed && state.peak >= ATTEMPT && canCount) countRep(name, state.rawPeak >= 1)
+          state.armed = true // พร้อมนับข้างนี้
+          state.peak = 0
+          state.rawPeak = 0
+        } else {
+          state.peak = Math.max(state.peak, p)
+          state.rawPeak = Math.max(state.rawPeak, progressOf(measured))
+          if (state.armed && p >= 1 && canCount) {
+            state.armed = false
+            countRep(name, true)
+          }
         }
       }
       if (tracking && phase === 'waiting' && (sides.left.armed || sides.right.armed)) phase = 'ready'
       if (phase !== 'waiting') phase = progress >= 1 ? 'up' : progress > 0.08 ? 'down' : 'ready'
       return snapshot()
     },
-    summary: () => summarize('alternate', count, 0, { [REP_STATUS.TOO_SHALLOW]: 0, [REP_STATUS.BAD_POSTURE]: 0 }, []),
+    summary: () => summarize('alternate', correct, incorrect, faultCounts, history),
   }
 }
 

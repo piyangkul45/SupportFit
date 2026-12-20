@@ -539,6 +539,12 @@
   },
 
   "analytics": {
+    "form": {
+      "title": "Exercise form accuracy",
+      "empty": "No data yet — count a set with the AI Workout Tracker and save it",
+      "all": "All exercises",
+      "reps": "{{correct}} of {{total}} reps correct"
+    },
     "progressiveOverload": "Progressive Overload",
     "noWorkoutData": "No data yet — log a workout first",
     "oneRmAxis": "1RM (kg)",
@@ -774,7 +780,7 @@
       "save_one": "Save 1 rep",
       "resume": "Resume",
       "restart": "New set",
-      "saveNote": "Saves the total rep count to your workout history",
+      "saveNote": "Saves your rep count and form accuracy to your workout history",
       "statsLine": "{{total}} reps in total | {{correct}} correct | {{incorrect}} wrong ({{accuracy}}% accuracy)",
       "mistakesTitle": "Common mistakes",
       "mistakesLine": "You {{list}}",
@@ -797,7 +803,7 @@
           "hinge": "push hips back below 110°, then squeeze glutes to lock out",
           "core": "crunch or raise your legs through the full range, return under control",
           "raise": "raise to the target height, then lower fully before the next rep",
-          "cardio": "move through the full range every beat"
+          "cardio": "drive each knee up to waist height on every beat"
         },
         "posture": {
           "upright": "brace your core, chest up, look forward",
@@ -970,6 +976,7 @@
       "empty_other": "No meals or workouts in the last {{count}} days yet"
     },
     "history": {
+      "form": "{{accuracy}}% good form",
       "title": "History",
       "empty": "Nothing logged yet. Your meals and workouts will appear here by day.",
       "dayChip": "{{in}} in · {{out}} out",

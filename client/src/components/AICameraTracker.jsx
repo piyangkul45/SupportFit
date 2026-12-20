@@ -152,7 +152,8 @@ function liveFeedback(view, config, t) {
     return { text: t('camera.feedback.liveBad', { n: view.totalReps + 1, tip: cueText(view.issue, config, t) }), tone: 'bad' }
   }
   if (view.mode === 'rep' && view.phase === 'up') return { text: t(`camera.cues.deep.${config.group}`), tone: 'good' }
-  if (view.lastRep && view.mode === 'rep' && view.phase === 'ready') {
+  // ท่าสลับข้าง (High Knees) ต่อเนื่องไม่มีช่วงพัก จึงแสดงผลครั้งล่าสุดตลอด
+  if (view.lastRep && (view.mode === 'alternate' || view.phase === 'ready')) {
     const { number } = view.lastRep
     return view.lastRep.correct
       ? { text: t('camera.feedback.repGood', { n: number }), tone: 'good' }
@@ -581,6 +582,8 @@ export default function AICameraTracker({ bodyWeightKg, onSave, onClose, initial
     if (!canSave || saving) return
     setSaving(true)
     const minutes = Math.max(0.1, Math.round(durationMin(summary) * 10) / 10)
+    // ผลตรวจฟอร์ม (กราฟความถูกต้องของท่าในหน้าสถิติ) ; ท่าค้างไม่มีจำนวนครั้ง
+    const form = isHold ? {} : { correct_reps: summary.correctReps, incorrect_reps: summary.incorrectReps }
     const entry = timeBased
       ? {
           exercise_name: exercise.name,
@@ -588,6 +591,7 @@ export default function AICameraTracker({ bodyWeightKg, onSave, onClose, initial
           duration_min: minutes,
           ...(isHold || exercise.category === 'cardio' ? {} : { sets: 1, reps: summary.totalReps }),
           calories_burned: summaryCalories,
+          ...form,
         }
       : {
           exercise_name: exercise.name,
@@ -596,6 +600,7 @@ export default function AICameraTracker({ bodyWeightKg, onSave, onClose, initial
           reps: summary.totalReps,
           weight_kg: null,
           calories_burned: summaryCalories,
+          ...form,
         }
     try {
       const saved = await onSave(entry)

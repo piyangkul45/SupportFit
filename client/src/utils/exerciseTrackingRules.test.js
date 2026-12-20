@@ -179,14 +179,42 @@ test('alternate: high knees counts left/right knees reaching waist height (front
     for (let frame = 0; frame < 8; frame++) state = tracker.update(side === 'left' ? legs(0.03, 0.26) : legs(0.26, 0.03))
     return state
   }
-  // ยกเข่าแค่ครึ่งทาง (ต่ำกว่าเอว) ไม่นับ
-  for (let frame = 0; frame < 8; frame++) tracker.update(legs(0.26, 0.26))
-  for (let frame = 0; frame < 8; frame++) assert.equal(tracker.update(legs(0.135, 0.26)).totalReps, 0)
   drive('left')
   drive('right')
   assert.equal(drive('left').totalReps, 3)
   assert.equal(drive('left').totalReps, 3) // ซ้ายซ้ำไม่นับ
   assert.equal(drive('right').totalReps, 4)
+  assert.equal(tracker.summary().accuracy, 100)
+})
+
+test('alternate: a high knee that stays below waist height is counted as incorrect once the leg returns', () => {
+  const tracker = createExerciseTracker(configOf('High Knees'))
+  const hold = (left, right, frames = 8) => {
+    let state
+    for (let frame = 0; frame < frames; frame++) {
+      state = tracker.update(
+        place(blank(), {
+          11: { x: 0.45, y: 0.3 }, 12: { x: 0.55, y: 0.3 }, 23: { x: 0.46, y: 0.6 }, 24: { x: 0.54, y: 0.6 },
+          25: { x: 0.46, y: 0.6 + left }, 26: { x: 0.54, y: 0.6 + right },
+        })
+      )
+    }
+    return state
+  }
+  hold(0.26, 0.26)
+  assert.equal(hold(0.16, 0.26).totalReps, 0) // ขยับเล็กน้อย (< 40% ของช่วง)
+  assert.equal(hold(0.26, 0.26).totalReps, 0)
+  assert.equal(hold(0.12, 0.26).totalReps, 0) // ยกครึ่งทาง ยังไม่ตัดสินจนกว่าขาจะกลับลง
+  const bad = hold(0.26, 0.26)
+  assert.deepEqual([bad.totalReps, bad.correctReps, bad.incorrectReps], [1, 0, 1])
+  assert.equal(bad.lastRep.status, REP_STATUS.TOO_SHALLOW)
+  hold(0.26, 0.03)
+  assert.equal(hold(0.26, 0.26).correctReps, 1) // ครั้งที่ถูกไม่ถูกนับซ้ำตอนขากลับลง
+  // ยกเร็ว: ค่า smooth ยังไม่ถึงเกณฑ์แต่เข่าถึงระดับเอวจริง = ถูก
+  hold(0.03, 0.26, 2)
+  assert.equal(hold(0.26, 0.26).correctReps, 2)
+  const { totalReps, accuracy, faultCounts, history } = tracker.summary()
+  assert.deepEqual([totalReps, accuracy, faultCounts.TOO_SHALLOW, history.length], [3, 67, 1, 3])
 })
 
 test('hold: plank timer runs only while the body line is straight and horizontal', () => {

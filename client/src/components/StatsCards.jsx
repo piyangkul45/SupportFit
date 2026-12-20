@@ -4,6 +4,7 @@ import { motion } from 'framer-motion'
 import { CalendarDays, ChartColumn, Dumbbell, History, Scale, TrendingDown, TrendingUp, UtensilsCrossed } from 'lucide-react'
 import { Bar, BarChart, CartesianGrid, Legend, Line, LineChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { getWeightLogs, saveWeightLog } from '../utils/api'
+import { formAccuracy } from '../utils/analytics'
 import { caloriesForLog } from '../utils/calories'
 import { localDateString } from '../utils/date'
 import {
@@ -582,6 +583,8 @@ function workoutDetail(log, t) {
   if (log.weight_kg) parts.push(`${log.weight_kg} ${t('common.units.kg')}`)
   if (log.duration_min) parts.push(`${log.duration_min} ${t('workout.units.min')}`)
   if (log.distance_km) parts.push(`${log.distance_km} ${t('workout.units.km')}`)
+  const accuracy = formAccuracy(log)
+  if (accuracy !== null) parts.push(t('stats.history.form', { accuracy }))
   return parts.join(' · ') || '—'
 }
 

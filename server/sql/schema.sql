@@ -134,6 +134,9 @@ alter table workout_logs add column if not exists activity_type text
 alter table workout_logs add column if not exists duration_min double precision;
 alter table workout_logs add column if not exists distance_km double precision;
 alter table workout_logs add column if not exists calories_burned double precision;
+-- ผลตรวจฟอร์มจาก AI Workout Tracker (กล้อง) ใช้แสดงความถูกต้องของท่าในหน้า "สถิติ" ; บันทึกแบบอื่น = null
+alter table workout_logs add column if not exists correct_reps integer;
+alter table workout_logs add column if not exists incorrect_reps integer;
 
 -- น้ำหนักตัวรายวัน (หน้า "สถิติ"): 1 แถวต่อผู้ใช้ต่อวัน (logged_on = วันที่ตามเครื่องผู้ใช้) บันทึกซ้ำวันเดิม = แก้ค่าเดิม
 -- บันทึกวันล่าสุด -> server อัปเดต users.weight_kg ด้วย (ใช้คำนวณแคลอรีที่เผาผลาญ)

@@ -430,6 +430,9 @@ app.post('/api/workout-logs', requireAuth, async (req, res) => {
     duration_min: optionalNumber(req.body.duration_min),
     distance_km: optionalNumber(req.body.distance_km),
     calories_burned: optionalNumber(req.body.calories_burned),
+    // ผลตรวจฟอร์มจากกล้อง AI
+    correct_reps: optionalInteger(req.body.correct_reps),
+    incorrect_reps: optionalInteger(req.body.incorrect_reps),
   }
   const invalidField = Object.keys(activity).find((field) => activity[field] === undefined)
   if (invalidField) return res.status(400).json({ error: req.t('data.invalidNumber', { field: invalidField }) })

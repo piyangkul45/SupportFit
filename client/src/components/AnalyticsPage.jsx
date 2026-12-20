@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next'
 import { memo, useEffect, useMemo, useState } from 'react'
 import { motion } from 'framer-motion'
-import { Activity, Flame, TrendingUp } from 'lucide-react'
+import { Activity, Flame, ScanLine, TrendingUp } from 'lucide-react'
 import {
   Area,
   AreaChart,
@@ -12,7 +12,7 @@ import {
   XAxis,
   YAxis,
 } from 'recharts'
-import { getDailyMacroSeries, getExerciseNames, getExerciseSeries } from '../utils/analytics'
+import { formAccuracy, getDailyMacroSeries, getExerciseNames, getExerciseSeries, getFormAccuracySeries } from '../utils/analytics'
 import AnimatedNumber from './AnimatedNumber'
 import AnalyticsSkeleton from './AnalyticsSkeleton'
 import { HistoryLog, MacroHistoryCard, WeeklyCaloriesCard, WeightTrendCard } from './StatsCards'
@@ -97,6 +97,86 @@ function ChartCard({ title, Icon, tone, action, empty, emptyText, children, dela
         children
       )}
     </motion.section>
+  )
+}
+
+function FormAccuracyTooltip({ active, payload, t }) {
+  if (!active || !payload?.length) return null
+  const { date, accuracy, correct_reps, incorrect_reps } = payload[0].payload
+  return (
+    <div style={TOOLTIP_STYLE} className="px-3 py-2 text-xs">
+      <p className="text-slate-400">{date}</p>
+      <p className="text-base font-bold tabular-nums text-white">{accuracy}%</p>
+      <p>{t('analytics.form.reps', { correct: correct_reps, total: correct_reps + incorrect_reps })}</p>
+    </div>
+  )
+}
+
+// ความถูกต้องของท่าจาก AI Workout Tracker รายวัน: เลือกรวมทุกท่าหรือดูทีละท่า
+function FormAccuracyCard({ workoutLogs, delay }) {
+  const { t } = useTranslation()
+  const names = useMemo(() => getExerciseNames(workoutLogs.filter((log) => formAccuracy(log) !== null)), [workoutLogs])
+  const [chosen, setChosen] = useState('')
+  const exercise = names.includes(chosen) ? chosen : ''
+  const series = useMemo(() => getFormAccuracySeries(workoutLogs, exercise), [workoutLogs, exercise])
+  const correct = series.reduce((sum, day) => sum + day.correct_reps, 0)
+  const incorrect = series.reduce((sum, day) => sum + day.incorrect_reps, 0)
+
+  return (
+    <ChartCard
+      title={t('analytics.form.title')}
+      Icon={ScanLine}
+      tone="border-emerald-400/20 bg-emerald-400/10 text-emerald-300"
+      empty={series.length === 0}
+      emptyText={t('analytics.form.empty')}
+      delay={delay}
+      action={
+        names.length > 0 && (
+          <select
+            value={exercise}
+            onChange={(e) => setChosen(e.target.value)}
+            aria-label={t('analytics.form.title')}
+            className="max-w-[12rem] rounded-lg border border-white/10 bg-white/5 px-2.5 py-1.5 text-xs font-medium text-slate-100 outline-none focus:border-emerald-400/60"
+          >
+            <option value="" className="bg-obsidian-raised">
+              {t('analytics.form.all')}
+            </option>
+            {names.map((name) => (
+              <option key={name} value={name} className="bg-obsidian-raised">
+                {name}
+              </option>
+            ))}
+          </select>
+        )
+      }
+    >
+      <p className="mb-3 flex flex-wrap items-baseline gap-x-2 text-sm text-slate-400">
+        <span className="text-2xl font-bold tabular-nums text-white">
+          {formAccuracy({ correct_reps: correct, incorrect_reps: incorrect })}%
+        </span>
+        {t('analytics.form.reps', { correct, total: correct + incorrect })}
+      </p>
+      <ResponsiveContainer width="100%" height={220}>
+        <AreaChart data={series} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
+          <GradientDefs id="form" from="#34d399" to="#10b981" />
+          <CartesianGrid strokeDasharray="3 6" stroke="rgba(255,255,255,0.06)" vertical={false} />
+          <XAxis dataKey="date" tick={AXIS_TICK} axisLine={false} tickLine={false} />
+          <YAxis domain={[0, 100]} ticks={[0, 25, 50, 75, 100]} unit="%" width={44} tick={AXIS_TICK} axisLine={false} tickLine={false} />
+          <Tooltip content={<FormAccuracyTooltip t={t} />} cursor={{ stroke: 'rgba(255,255,255,0.15)' }} />
+          {/* สีเส้นเป็นสีทึบ: เส้นแนวนอน (ค่าเท่ากันทุกวัน) ใช้ gradient แบบ bounding box แล้วจะไม่แสดง */}
+          <Area
+            type="linear"
+            dataKey="accuracy"
+            name={t('analytics.form.title')}
+            stroke="#34d399"
+            fill="url(#form-fill)"
+            strokeWidth={2}
+            dot={{ r: 4, fill: '#34d399', strokeWidth: 0 }}
+            activeDot={{ r: 6 }}
+          />
+        </AreaChart>
+      </ResponsiveContainer>
+    </ChartCard>
   )
 }
 
@@ -288,6 +368,8 @@ function AnalyticsPage({ workoutLogs, foodLogs, loading, user, onProfileWeight }
           delay={0.18}
         />
       </div>
+
+      <FormAccuracyCard workoutLogs={rangeWorkoutLogs.length > workoutLogs.length ? rangeWorkoutLogs : workoutLogs} delay={0.2} />
 
       <HistoryLog
         foodLogs={rangeFoodLogs}
